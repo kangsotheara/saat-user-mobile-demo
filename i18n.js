@@ -30,6 +30,26 @@ function languagePicker(){
 }
 // Each entry is English | Khmer | Vietnamese | Lao. IDs and data stay language independent.
 const translations = new Map(`
+Machine usage|ប្រវត្តិប្រើម៉ាស៊ីន|Lịch sử dùng máy|ປະຫວັດໃຊ້ເຄື່ອງ
+Machine type|ប្រភេទម៉ាស៊ីន|Loại máy|ປະເພດເຄື່ອງ
+All types|គ្រប់ប្រភេទ|Mọi loại máy|ທຸກປະເພດ
+Period|រយៈពេល|Thời gian|ໄລຍະເວລາ
+All time|គ្រប់ពេល|Tất cả|ທຸກເວລາ
+Last 7 days|៧ ថ្ងៃចុងក្រោយ|7 ngày qua|7 ມື້ຜ່ານມາ
+Last 30 days|៣០ ថ្ងៃចុងក្រោយ|30 ngày qua|30 ມື້ຜ່ານມາ
+Total spent|ចំណាយសរុប|Tổng chi|ຍອດໃຊ້ຈ່າຍ
+Sessions|ចំនួនដង|Số lượt|ຈຳນວນຄັ້ງ
+No sessions match these filters.|រកមិនឃើញការប្រើប្រាស់តាមតម្រងនេះទេ។|Không có lượt dùng phù hợp.|ບໍ່ພົບການໃຊ້ງານຕາມຕົວກອງນີ້.
+No machine usage yet.|មិនទាន់បានប្រើម៉ាស៊ីនទេ។|Bạn chưa sử dụng máy nào.|ຍັງບໍ່ເຄີຍໃຊ້ເຄື່ອງ.
+Demo history · No real payments.|ប្រវត្តិសាកល្បង · គ្មានការទូទាត់ពិតប្រាកដទេ។|Lịch sử thử nghiệm · Không thanh toán thật.|ປະຫວັດທົດລອງ · ບໍ່ມີການຈ່າຍເງິນແທ້.
+Usage receipt|បង្កាន់ដៃប្រើម៉ាស៊ីន|Biên nhận sử dụng|ໃບຮັບເງິນການໃຊ້ເຄື່ອງ
+Completed|រួចរាល់|Hoàn tất|ສຳເລັດ
+Date and time|កាលបរិច្ឆេទ និងម៉ោង|Ngày giờ|ວັນ ແລະ ເວລາ
+Machine ID|លេខសម្គាល់ម៉ាស៊ីន|Mã máy|ລະຫັດເຄື່ອງ
+Unit price|តម្លៃឯកតា|Đơn giá|ລາຄາຕໍ່ໜ່ວຍ
+Receipt ID|លេខបង្កាន់ដៃ|Mã biên nhận|ເລກໃບຮັບເງິນ
+Use machine|ប្រើម៉ាស៊ីន|Sử dụng máy|ໃຊ້ເຄື່ອງ
+Simulate use|សាកល្បងប្រើ|Mô phỏng sử dụng|ຈຳລອງການໃຊ້ງານ
 Language|ភាសា|Ngôn ngữ|ພາສາ
 Country|ប្រទេស|Quốc gia|ປະເທດ
 Demo country|ប្រទេសសាកល្បង|Quốc gia dùng thử|ປະເທດທົດລອງ

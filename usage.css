@@ -1,0 +1,34 @@
+.usageFilters{display:flex;gap:10px;margin-bottom:14px}
+.usageFilters label{margin:0;min-width:0;position:relative;flex:1;display:flex;align-items:center}
+.usageFilters svg{position:absolute;left:11px;pointer-events:none;color:#466181}
+.usageFilters svg:last-child{left:auto;right:9px}
+.usageFilters select{appearance:none;background-image:none;margin:0;font-size:.91rem;font-weight:550;min-height:45px;padding:9px 26px 9px 34px;border-color:#dae5f2;border-radius:14px;text-overflow:ellipsis}
+.usageStats{display:flex;align-items:center;gap:18px;border-radius:19px;padding:17px 18px;background:linear-gradient(118deg,#115cd8,#2179f4);color:white;font-variant-numeric:tabular-nums}
+.usageStats small{font-size:.89rem;color:#edf5ff;margin:0 0 4px}
+.usageStats strong{font-size:1.38rem;line-height:1.25;letter-spacing:-.03em}
+.usageStats>div+div{padding-left:18px;border-left:1px solid #ffffff4a}
+.usageStats svg{margin-left:auto;opacity:.8}
+.usage h2{font-size:.91rem;font-weight:600;margin:22px 0 3px;letter-spacing:0;color:#526786}
+.usageLine{padding:13px 0;gap:12px;font-size:.97rem}
+.usageLine small,.usageScope small{margin:2px 0 0;font-size:.85rem;color:#556a83}
+.usageLine .photo,.usageScope .photo{height:51px;width:51px;border-radius:13px}
+.usageValue{text-align:right;font-variant-numeric:tabular-nums}
+.usageValue small{margin-top:5px}
+.usageScope{padding:0 0 15px}
+.usageReceipt>.between,#vend>.between{padding:12px 0;border-top:1px solid #ecf0f5;font-size:.94rem}
+.usageReceipt .between b{text-align:right;max-width:63%}
+.usageReceipt .between span:not(.status){color:#526680}
+#vend>.between{margin-top:14px}
+#vend .note,.usageReceipt .note{margin:6px auto;text-align:center}
+.usageQuick{color:var(--blue);display:flex;gap:6px;align-items:center;min-height:42px}
+.usageQuick+ .search{margin-top:8px}
+@container(max-width:375px){
+ .usageStats{padding:15px;gap:12px}
+ .usageStats>div+div{padding-left:12px}
+ .usageStats strong{font-size:1.21rem}
+ .usageStats svg,.usageFilters svg:first-child{display:none}
+ .usageFilters select{padding-left:11px}
+ .usageLine{gap:9px;font-size:.91rem}
+ .usageLine .photo{width:43px;height:43px}
+}
+.primary+.map{margin-top:16px}

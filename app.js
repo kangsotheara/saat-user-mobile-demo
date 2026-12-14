@@ -29,8 +29,9 @@ const transient={};
 const key=()=> 'saat.customer.v1.'+country+'.'+phone;
 function restore(){
  m=markets[country];
- if(phone!=='demo'){s=transient[key()]||seed();return}
+ if(phone!=='demo'){s=transient[key()]||seed();initUsage();return}
  try{s=JSON.parse(localStorage.getItem(key()))||seed()}catch{s=seed()}
+ initUsage();
 }
 function save(){if(phone!=='demo'){transient[key()]=s;return}try{localStorage.setItem(key(),JSON.stringify(s))}catch{toast('Temporary session. Changes may disappear on reload.')}}
 function record(title,detail){s.activity.unshift([title,detail,new Date().toISOString()]);s.read=false;save()}
@@ -43,7 +44,7 @@ const online=d=>`<span class="status ${d.online?'':'offline'}">${d.online?'Onlin
 const cartBtn=()=>btn('cart',icon('ShoppingCart')+(count()?`<sup>${count()}</sup>`:''),'round','Cart');
 const tabs=[['home','House','Home'],['nearby','MapPin','Nearby'],['scan','ScanLine','Scan'],['market','ShoppingBag','Market'],['profile','UserRound','Profile']];
 function nav(){
- const section=['product','cart','checkout','payment','orders','order'].includes(page)?'market':['saved','station'].includes(page)?'nearby':page;
+ const section=['product','cart','checkout','payment','orders','order'].includes(page)?'market':['saved','station'].includes(page)?'nearby':page==='usage'?'profile':page;
  return `<nav>${tabs.map(([a,n,t])=>btn(a,`<span>${icon(n,23)}</span>${t}`,a==='scan'?'scan':section===a?'current':'')).join('')}</nav>`
 }
 function header(){
@@ -78,7 +79,7 @@ function profile(){
  return `<section class="box"><div class="row"><span class="avatar big">${phone==='demo'?'D':'S'}</span><div><h2>${phone==='demo'?'Dara':'SAAT customer'}</h2><small>${phone==='demo'?'Trial account':m.code+' ••• '+phone.slice(-3)} · ${m.name}</small></div></div>
  ${item('login','LogOut',phone==='demo'?'Sign in or create account':'Sign out','Try the Business app login flow')}
  ${item('country','Globe','Country',m.name+' · '+m.unit)}${item('language','Languages','Language',languageNames[lang])}${item('area','MapPin','Demo location',city())}</section>
- <div class="box">${['devices','orders','wallet','cards','refer','saved','activity'].map(k=>item(k,mini[k][1],mini[k][0],'',mini[k][2])).join('')}</div>
+ <div class="box">${item('usage','ReceiptText','Machine usage','', '#1769ed')}${['devices','orders','wallet','cards','refer','saved','activity'].map(k=>item(k,mini[k][1],mini[k][0],'',mini[k][2])).join('')}</div>
  ${btn('reset','Reset demo data','secondary')}<p class="note">Customer demo · Fictional data. No live orders, payments, SMS or device commands.</p>`
 }
 function position(d){return m.areas[d.point%3]+', '+m.city}
@@ -117,6 +118,7 @@ function scan(){
 }
 window.addEventListener('hashchange',()=>{
  if(page==='scan'&&location.hash!=='#/scan')back();
+ else if(location.hash==='#/usage'&&!authPages.includes(page)&&!dlg.open)go('usage');
  else if(location.hash==='#/scan'&&!authPages.includes(page)&&!dlg.open)scan();
 });
 // Vending locations and merchandise
@@ -152,11 +154,15 @@ function results(){
  let list=goods.map((_,i)=>i).filter(i=>test(goods[i][0])&&(filter==='All'||filter===group(i)));
  return list.length?`<div class="products">${list.map(productCard).join('')}</div>`:empty('No matching goods.','clear','Clear filters')
 }
-function station(i){
+function station(ref){
+ const id=stationCodes[ref]||ref,i=publicMachines[id];
  let [name,pic,type,price,unit,x,y,place]=stations[i];
- return `<div class="box">${stationRow(i)}<div class="row"><b>${money(price)} / ${unit}</b><span class="push">${i===4?'Out of service':'Open 24 hours'}</span></div></div>${nearbyMap([i],true)}
+ return `<div class="box">${stationRow(i)}<div class="row"><b>${money(price)} / ${unit}</b><span class="push">${i===4?'Out of service':'Open 24 hours'}</span></div>
+ ${item('usage:'+id,'History','Machine usage',id)}</div>
+ ${i===4?'':primary('vend:'+id,'Use machine','CircleCheck')}
+ ${nearbyMap([i],true)}
  <h2>${place}</h2><p>${city()} · ${meters(i)} from your sample location</p>
- ${primary('save:'+i,s.saved.includes(i)?'Remove from saved':'Save place','Heart')}
+ ${btn('save:'+i,icon('Heart',18)+(s.saved.includes(i)?'Remove from saved':'Save place'),'secondary')}
  ${btn('nearby','Browse nearby','secondary')}<p class="note">Illustrative route only. Locations and prices are examples.</p>`
 }
 const group=i=>[3,4,7].includes(i)?'Devices':i===1?'Food':'Household';
@@ -269,9 +275,10 @@ function content(){
  const list=s.devices.filter(d=>page==='devices'||d.type==='gps');
  return (list.length?'<div class="box">'+list.map(deviceRow).join('')+'</div>':empty('No paired devices here.'))+primary('add','Add device','Plus')+btn('scan','Scan QR','secondary')}
  case 'device':return device();
- case 'nearby':return btn('area',icon('MapPin',17)+city()+icon('ChevronDown',16),'link')+search('Search vending locations',['All',...new Set(stations.map(v=>v[2]))]);
+ case 'nearby':return '<div class="between">'+btn('area',icon('MapPin',17)+city()+icon('ChevronDown',16),'link')+ib('usage','History','Machine usage')+'</div>'+search('Search vending locations',['All',...new Set(stations.map(v=>v[2]))]);
  case 'saved':return s.saved.length?'<div class="box">'+s.saved.map(stationRow).join('')+'</div>':empty('No saved places yet.','nearby','Find a machine');
- case 'station':return station(+arg);
+ case 'station':return station(arg);
+ case 'usage':return usagePage();
  case 'market':return search('Search SAAT Market',['All','Devices','Household','Food'])+btn('orders','View orders','secondary');
  case 'product':return product(+arg);
  case 'cart':return count()?basket(true)+primary('checkout','Checkout')+btn('market','Continue shopping','secondary'):empty('Your cart is empty.','market','Browse products');
@@ -281,11 +288,13 @@ function content(){
  case 'order':return order(s.orders.find(o=>o.id===arg));
  case 'refer':return referrals();
  case 'cards':case 'wallet':return wallet(page==='cards');
- case 'activity':s.read=true;save();return '<div class="box">'+activity()+'</div>';
+ case 'activity':s.read=true;save();return btn('usage',icon('ReceiptText',19)+'Machine usage','usageQuick')+'<div class="box">'+activity()+'</div>';
  }
 }
 function render(){
  disposeScan?.();
+ if(page==='usage'&&location.hash!=='#/usage')history.replaceState(null,'','#/usage');
+ if(page!=='usage'&&location.hash==='#/usage')history.replaceState(null,'',location.pathname+location.search);
  const previousScroll=$('main')?.scrollTop || 0;
  const previousStrip=$('.nearbyStrip')?.scrollLeft || 0;
  if(playing && (page!=='device'||playing.id!==arg||!s.devices.find(d=>d.id===arg)?.online)){
@@ -294,7 +303,7 @@ function render(){
  }
  if(page==='scan')return mountScan();
  if(authPages.includes(page)){app.innerHTML=auth();localize(app);$('main').scrollTop=previousScroll;return}
- const title={apps:'All mini apps',nearby:'Nearby vending',station:'Machine details',devices:'My devices',device:s.devices.find(d=>d.id===arg)?.name,profile:'Profile',market:'SAAT Market',cart:'My cart',product:'Product details',order:'Order details',checkout:'Checkout',payment:'Payment'}[page]||mini[page]?.[0]||'SAAT';
+ const title={usage:'Machine usage',apps:'All mini apps',nearby:'Nearby vending',station:'Machine details',devices:'My devices',device:s.devices.find(d=>d.id===arg)?.name,profile:'Profile',market:'SAAT Market',cart:'My cart',product:'Product details',order:'Order details',checkout:'Checkout',payment:'Payment'}[page]||mini[page]?.[0]||'SAAT';
  const body=content();
  app.innerHTML=header()+`<main class="${page==='home'?'wide':''}">${page!=='home'?`<div class="pageTitle">${ib('back','ChevronLeft','Back')}<h1 ${page==='device'&&s.devices.find(d=>d.id===arg)?.custom?'data-raw':''}>${esc(title)}</h1>${['market','product'].includes(page)?cartBtn():''}</div>`:''}${body}</main>${nav()}`
  localize(app)
@@ -345,8 +354,11 @@ function action(a,id){
  case 'area':return sheet('Sample location',m.areas.map((v,i)=>item('zone:'+i,'MapPin',v,m.city,'#076ae4',i===s.area?icon('Check'):'')).join(''));
  case 'zone':s.area=+id;save();return render();
  case 'reset':return sheet('Reset this demo?','<p>Restore the original devices, orders and balances for this account.</p>'+primary('resetNow','Reset demo'));
- case 'resetNow':s=seed();save();views=[];return go('home','',true);
+ case 'resetNow':s=seed();initUsage();views=[];return go('home','',true);
  case 'edit':return sheet('Choose eight apps','<form id="edit">'+Object.keys(mini).map(k=>`<label class="consent"><input name="${k}" type="checkbox" ${s.shortcuts.includes(k)?'checked':''}>${mini[k][0]}</label>`).join('')+'<button class="primary">Save shortcuts</button></form>');
+ case 'receipt':return usageReceipt(id);
+ case 'vend':return simulateUsage(id);
+ case 'allUsage':return go('usage','',true);
  case 'add':return addDevice();
  case 'scan':return scan();
  case 'gps':{let list=s.devices.filter(d=>d.type==='gps');return list.length===1?go('device',list[0].id):go('gps')}
@@ -399,6 +411,10 @@ function setLanguage(value){
 document.addEventListener('change',e=>{
  const el=e.target;
  if(el.name==='lang')return setLanguage(el.value);
+ if(page==='usage'&&(el.name==='period'||el.name==='machineType')){
+   if(el.name==='period')query=el.value;else filter=el.value;
+   render();$('main').scrollTop=0;return
+ }
  if(el.name==='country'&&Object.hasOwn(markets,el.value)){
    country=el.value;m=markets[country];lang=languageForMarket(country,lang);
    lastPhone='';challenge=null;referral=null;
@@ -424,6 +440,7 @@ document.addEventListener('submit',e=>{
  e.preventDefault();const f=Object.fromEntries(new FormData(e.target));
  switch(e.target.getAttribute('id')){
  case 'auth':return sign(f);
+ case 'vend':return completeUsage(e.target,Number(f.units));
  case 'pair':{
  const id=f.board.trim().toUpperCase();
  if(!/^[A-Z0-9-]{5,24}$/.test(id)||!f.title.trim())return fail('Enter a name and a board ID with 5–24 letters, digits or hyphens.');
@@ -436,7 +453,8 @@ document.addEventListener('submit',e=>{
  }
  save();dlg.close();render()
 });
+const initialUsage=location.hash==='#/usage';
 persistLocale(false);
 restore();
 if(params.has('product')&&goods[Number(params.get('product'))]&&/^[A-Z0-9]{1,12}$/.test(params.get('ref')||''))referral={product:Number(params.get('product')),code:params.get('ref')};
-if(params.has('login'))go('login');else {enter();if(location.hash==='#/scan')scan()}
+if(params.has('login'))go('login');else {enter();if(location.hash==='#/scan')scan();else if(initialUsage)go('usage')}

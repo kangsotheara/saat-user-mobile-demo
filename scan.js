@@ -315,7 +315,7 @@ function mountScan(){
        case 'card':return go('cards','',true);
        case 'store':return go('market','',true);
        case 'device':return go('device',id,true);
-       case 'machine':return go('station',String(result.index),true);
+       case 'machine':return go('station',result.id,true);
        case 'activate':case 'pair':back();return addDevice(result);
        case 'connect':case 'pay':{
          if(!confirmQR(result,s,country))return review(null,{kind:'error',reason:'used'});
