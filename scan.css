@@ -42,7 +42,7 @@
 }
 .uq-top {
   position: relative;
-  margin: calc(12px + env(safe-area-inset-top)) 16px 0;
+  margin: calc(12px + var(--safe-top)) max(16px, var(--side)) 0;
   min-height: 48px;
 }
 .uq-top h1 {
@@ -210,7 +210,7 @@
   max-height: 96%;
   overflow: auto;
   color: #103042;
-  padding: 22px 22px calc(18px + env(safe-area-inset-bottom));
+  padding: 22px max(22px, var(--side)) calc(18px + var(--safe-bottom));
   border-radius: 28px 28px 0 0;
   animation: uq-up 0.22s cubic-bezier(0.2, 0.8, 0.3, 1);
 }
@@ -283,5 +283,7 @@ main.uq { padding:0; min-height:0; overflow-y:auto }
 .uq-sheet .secondary{color:#006c70;border-color:#c9e6e3}
 .uq-frame{flex:none}
 @container(max-width:375px){.uq-bottom button,.uq-bottom label{padding-inline:12px;font-size:.87rem}}
-@media(max-height:500px){.uq-frame{min-width:165px}.uq-aim{padding-top:0}.uq-top{margin-top:4px}.uq-bottom p{display:none}.uq-aim p{margin-top:6px}.uq-bottom{padding-bottom:6px}.uq-frame>strong{font-size:.86rem}}
+@media(max-height:500px){.uq-frame{min-width:165px}.uq-aim{padding-top:0}.uq-top{margin-top:4px}.uq-bottom p{display:none}.uq-aim p{margin-top:6px}.uq-bottom{padding-bottom:calc(6px + var(--safe-bottom))}.uq-frame>strong{font-size:.86rem}}
 
+
+.uq-sheet{max-width:560px}
