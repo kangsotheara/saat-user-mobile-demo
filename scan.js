@@ -194,7 +194,8 @@ function resolveQR(raw,state,market){
  if(typeof raw!=='string'||raw.length>1024||/[\u0000-\u001f]/.test(raw))return error('unknown');
  const token=raw.trim(), used=ref=>state.qrRecords?.includes(ref);
  if(token==='SAAT:1:STORE')return {kind:'store'};
- if(token==='SAAT:1:CARD:8302')return {kind:'card'};
+ if(market==='KH'&&/^SAAT:1:CARD:(8302|4618|5724)$/.test(token))return {kind:'card',id:token.slice(-4)};
+ if(token==='SAAT:1:CARD:8302')return {kind:'card',id:'8302'};
  if(token==='SAAT:1:CONNECT:COUNTER-01')return used('COUNTER-01')?error('used'):{kind:'connect',ref:'COUNTER-01'};
  if(/^SAAT:1:PAY:(KH|VN|LA)-1024$/.test(token)){
    const bill=qrInvoices[market];
@@ -296,7 +297,7 @@ function mountScan(){
    const detail=kind==='machine'?tr(stations[result.index][0])+' · '+id:
      kind==='device'?result.name+' · '+id:kind==='pair'?tr(gear[result.type][0])+' · '+id:
      kind==='activate'?id+' · '+code()+' · '+tr(area()):kind==='connect'?ref+' · '+code():
-     kind==='card'?'SAAT •• 8302':kind==='pay'?'SAAT · '+result.provider+' · '+ref:result.detail||'';
+     kind==='card'?'SAAT NFC •• '+id:kind==='pay'?'SAAT · '+result.provider+' · '+ref+(market==='KH'&&s.bank.linked?' · Asia Weiluy':''):result.detail||'';
    const amount=kind==='pay'?result.amount.toLocaleString(lang)+' '+result.currency:'';
    const label=q(kind==='pay'?'simulate':kind==='connect'?'confirm':'next');
    layer.innerHTML=`<div class="uq-sheet" role="dialog" aria-modal="true" aria-labelledby="uq-title">
@@ -312,12 +313,18 @@ function mountScan(){
    action=()=>{
      if(!current(session))return;
      switch(kind){
-       case 'card':return go('cards','',true);
+       case 'card':
+         if(market==='KH'){back();return cardScanResult(id)}
+         return go('cards','',true);
        case 'store':return go('market','',true);
        case 'device':return go('device',id,true);
        case 'machine':return go('station',result.id,true);
        case 'activate':case 'pair':back();return addDevice(result);
        case 'connect':case 'pay':{
+         if(kind==='pay'&&market==='KH'&&s.bank.linked&&!s.qrRecords?.includes(ref)){
+           const error=applyBank(s.bank,{kind:'scan',amount:result.amount,detail:ref});
+           if(error)return review(null,{kind:'error',reason:error});
+         }
          if(!confirmQR(result,s,country))return review(null,{kind:'error',reason:'used'});
          const kindDone=kind==='pay'?'paymentDone':'connected';
          const summary=ref+(amount?' · '+amount:'');

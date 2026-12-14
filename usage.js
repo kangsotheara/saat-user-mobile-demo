@@ -83,7 +83,7 @@ function usageReceipt(ref){
   ${primary('station:'+r.id,'View machine details','MapPin')}
   ${page==='usage'?btn('close','Close','secondary'):btn('usage','Machine usage','secondary')}`);
 }
-function simulateUsage(id){
+function simulateUsage(id,card=''){
  const i=publicMachines[id];
  if(i===undefined||i===4)return;
  const [title,pic,,rate,unit,,,place]=stations[i];
@@ -91,7 +91,8 @@ function simulateUsage(id){
  sheet('Use machine',`<form id="vend" data-machine="${id}" data-raw>
  <div class="row">${img(pic)}<div class="grow"><b>${tr(title)}</b><small>${tr(place)} · ${tr(area())}</small><small>${id}</small></div></div>
  <label>${tr('Quantity')}<select name="units">${amounts.map(n=>`<option value="${n}">${usageCount(n,unit)}</option>`).join('')}</select></label>
- <div class="between"><span>${tr('Total')} · ${m.pay}</span><strong id="vendTotal">${money(rate*amounts[0])}</strong></div>
+ ${card?`<input type="hidden" name="paySource" value="${card}"><p>${tr('SAAT NFC reader')} · ${cardName(card)}</p>`:bankPayments(true)}
+ <div class="between"><span>${tr('Total')}${country==='KH'&&s.bank.linked?'':' · '+m.pay}</span><strong id="vendTotal">${money(rate*amounts[0])}</strong></div>
  <p class="note">${tr('Demo history · No real payments.')}</p>
  <button class="primary">${tr('Simulate use')}</button></form>`);
  const input=dlg.querySelector('[name=units]');
@@ -102,6 +103,13 @@ function completeUsage(form,qty){
  if(!dlg.open||form!==dlg.querySelector('#vend')||!Object.hasOwn(publicMachines,id)||publicMachines[id]===4||
     !Number.isInteger(qty)||qty<1||qty>20)return;
  const r=usageRecord(id,qty,s.area,Date.now(),s.usage.length,m.pay);
+ const source=form.elements?.paySource?.value;
+ if(country==='KH'&&source){
+   const card=source==='wallet'?'':source;
+   const error=applyBank(s.bank,{kind:'machine',card,amount:r.sum,detail:id,receipt:r.ref},r.at);
+   if(error)return fail(tr(error));
+   r.payment=card?cardName(card):'Asia Weiluy';
+ }
  s.usage.unshift(r);
  record('Machine usage',stations[r.i][0]+' · '+money(r.sum));
  dlg.close();render();usageReceipt(r.ref);

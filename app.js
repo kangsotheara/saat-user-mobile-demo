@@ -29,9 +29,9 @@ const transient={};
 const key=()=> 'saat.customer.v1.'+country+'.'+phone;
 function restore(){
  m=markets[country];
- if(phone!=='demo'){s=transient[key()]||seed();initUsage();return}
+ if(phone!=='demo'){s=transient[key()]||seed();initUsage();initBank();return}
  try{s=JSON.parse(localStorage.getItem(key()))||seed()}catch{s=seed()}
- initUsage();
+ initUsage();initBank();
 }
 function save(){if(phone!=='demo'){transient[key()]=s;return}try{localStorage.setItem(key(),JSON.stringify(s))}catch{toast('Temporary session. Changes may disappear on reload.')}}
 function record(title,detail){s.activity.unshift([title,detail,new Date().toISOString()]);s.read=false;save()}
@@ -66,14 +66,14 @@ function deviceRow(d){
  return item('device:'+d.id,gear[d.type][1],d.name,desc,mini[d.type==='gps'?'gps':d.type==='lock'?'market':'devices'][2],online(d))
 }
 function home(){
- return `<div class="feed">${hero()}<section class="apps">${heading('Mini apps','apps','All apps')}${shortcuts(s.shortcuts)}</section>
+ return `<div class="feed">${hero()}${bankHome()}<section class="apps">${heading('Mini apps','apps','All apps')}${shortcuts(s.shortcuts)}</section>
  <section>${heading('Nearby vending','nearby','View map')}<div class="nearbyStrip">${sorted().map(stationPreview).join('')}</div></section>
  <section>${heading('My devices','devices','Manage')}<div class="box">${s.devices.slice(0,3).map(deviceRow).join('')}${btn('add',icon('Plus',18)+'Add device','add')}</div></section>
  <section>${heading('SAAT Market','market','See all')}<div class="products">${[0,1].map(productCard).join('')}</div></section>
  <section>${heading('Recent activity','activity')}<div class="box">${activity(2)}</div></section></div>`
 }
 function activity(n=50){
- return [...s.activity,['GPS tracker connected','My scooter','Demo event'],['SAAT card ready','Card •• 8302','Demo event']].slice(0,n).map(([a,b,c])=>`<article class="row">${tile('BellRing','#246bea',21)}<span class="grow"><b>${esc(a)}</b><small>${esc(b)} · ${esc(/^\d{4}-/.test(c)?new Date(c).toLocaleString(lang,{dateStyle:'short',timeStyle:'short',timeZone:'Asia/Phnom_Penh'}):c)}</small></span></article>`).join('')
+ return [...s.activity,['GPS tracker connected','My scooter','Demo event'],...(country==='KH'?[]:[['SAAT card ready','Card •• 8302','Demo event']])].slice(0,n).map(([a,b,c])=>`<article class="row">${tile('BellRing','#246bea',21)}<span class="grow"><b>${esc(a)}</b><small>${esc(b)} · ${esc(/^\d{4}-/.test(c)?new Date(c).toLocaleString(lang,{dateStyle:'short',timeStyle:'short',timeZone:'Asia/Phnom_Penh'}):c)}</small></span></article>`).join('')
 }
 function profile(){
  return `<section class="box"><div class="row"><span class="avatar big">${phone==='demo'?'D':'S'}</span><div><h2>${phone==='demo'?'Dara':'SAAT customer'}</h2><small>${phone==='demo'?'Trial account':m.code+' ••• '+phone.slice(-3)} · ${m.name}</small></div></div>
@@ -118,7 +118,7 @@ function scan(){
 }
 window.addEventListener('hashchange',()=>{
  if(page==='scan'&&location.hash!=='#/scan')back();
- else if(location.hash==='#/usage'&&!authPages.includes(page)&&!dlg.open)go('usage');
+ else if(['usage','cards','wallet','receive'].includes(location.hash.slice(2))&&!authPages.includes(page)&&!dlg.open)go(location.hash.slice(2));
  else if(location.hash==='#/scan'&&!authPages.includes(page)&&!dlg.open)scan();
 });
 // Vending locations and merchandise
@@ -182,16 +182,17 @@ function basket(edit=false){
  return `<div class="box">${Object.entries(s.cart).map(([i,n])=>`<div class="row">${img(goods[i][1])}<div class="grow"><b>${goods[i][0]}</b><small>${n} × ${money(goods[i][2])}</small></div>${edit?step(i,n):money(goods[i][2]*n)}</div>`).join('')}<div class="row"><b>Total</b><b class="push">${money(total())}</b></div></div>`
 }
 function checkout(){
- return basket()+`<form id="delivery"><label>Delivery area<select name="zone">${m.areas.map((a,i)=>`<option value="${i}" ${i===s.area?'selected':''}>${a}</option>`).join('')}</select></label><label>Sample address<input name="address" required maxlength="80" value="${({en:'12, Market Street',km:'ផ្ទះលេខ ១២ ផ្លូវផ្សារ',vi:'12 Đường Chợ',lo:'ເຮືອນເລກ 12 ຖະໜົນຕະຫຼາດ'})[lang]}"></label><label>Demo phone<input name="mobile" type="tel" pattern="[0-9]{8,11}" required value="012345678"></label><p class="note">Free demo delivery · Use fictional details only.</p><button class="primary">Review payment · ${m.pay}</button></form>`
+ return basket()+`<form id="delivery"><label>Delivery area<select name="zone">${m.areas.map((a,i)=>`<option value="${i}" ${i===s.area?'selected':''}>${a}</option>`).join('')}</select></label><label>Sample address<input name="address" required maxlength="80" value="${({en:'12, Market Street',km:'ផ្ទះលេខ ១២ ផ្លូវផ្សារ',vi:'12 Đường Chợ',lo:'ເຮືອນເລກ 12 ຖະໜົນຕະຫຼາດ'})[lang]}"></label><label>Demo phone<input name="mobile" type="tel" pattern="[0-9]{8,11}" required value="012345678"></label><p class="note">Free demo delivery · Use fictional details only.</p>${bankPayments(false)}<button class="primary">Review payment${country==='KH'&&s.bank.linked?'':' · '+m.pay}</button></form>`
 }
 let pending;
 function payment(){
+ if(country==='KH'&&pending.paySource==='wallet')return `<div class="box padded"><h2>Asia Weiluy · Simulation</h2><h1>${money(total())}</h1><p>${tr('Wallet balance')} · ${money(s.bank.balance)}</p><p>${tr('Simulation only. No money moves.')}</p></div>${basket()}${primary('pay','Simulate successful payment','CircleCheck')}${btn('cancelpay','Cancel payment','secondary')}`;
  return `<div class="box padded"><h2>${m.pay} · Simulation</h2><div class="scanner">${icon('QrCode',90)}</div><h1>${money(total())}</h1><p><span data-raw>${esc(pending.address)}</span>, ${m.areas[pending.zone]}<br>${pending.mobile}</p><small>No money will move. This is a sample QR.</small></div>${basket()}${primary('pay','Simulate successful payment','CircleCheck')}${btn('cancelpay','Cancel payment','secondary')}`
 }
 const stages=['Paid','Packed','Out for delivery','Delivered'];
 function orderRow(o){return item('order:'+o.id,'Package',o.id+' · '+money(o.sum),stages[o.step]+' · '+o.items.map(([i,n])=>goods[i][0]+' × '+n).join(', '))}
 function order(o){
- return `<div class="box padded"><h2>${o.id}</h2><p><span data-raw>${esc(o.address)}</span> · ${m.areas[o.zone]}</p>${o.items.map(([i,n])=>`<div class="row">${img(goods[i][1])}${goods[i][0]} × ${n}</div>`).join('')}<b>${m.pay} · ${money(o.sum)}</b>${o.ref?'<p>Referral · '+esc(o.ref)+'</p>':''}</div>
+ return `<div class="box padded"><h2>${o.id}</h2><p><span data-raw>${esc(o.address)}</span> · ${m.areas[o.zone]}</p>${o.items.map(([i,n])=>`<div class="row">${img(goods[i][1])}${goods[i][0]} × ${n}</div>`).join('')}<b>${o.payment||m.pay} · ${money(o.sum)}</b>${o.ref?'<p>Referral · '+esc(o.ref)+'</p>':''}</div>
  ${heading('Delivery status')}<div class="box">${stages.map((t,i)=>`<div class="row ${i<=o.step?'green':'muted'}">${icon(i<=o.step?'CircleCheck':'Clock',19)}${t}</div>`).join('')}</div>
  ${o.step<3?primary('advance:'+o.id,'Simulate next update','Truck'):o.items.some(([i])=>group(+i)==='Devices')?primary('add','Register a device','Cpu'):primary('market','Continue shopping')}`
 }
@@ -255,7 +256,7 @@ function sign(f){
  issue(page,f.pass)
 }
 function enter(number='demo'){
- phone=number;restore();views=[];pending=null;challenge=null;lastPhone='';
+ phone=number;restore();bankReview=null;bankHidden=false;views=[];pending=null;challenge=null;lastPhone='';
  go('home','',true);
  if(referral){go('product',String(referral.product))}
 }
@@ -287,14 +288,15 @@ function content(){
  case 'orders':return s.orders.length?'<div class="box">'+s.orders.map(orderRow).join('')+'</div>':empty('No orders yet.','market','Explore Market');
  case 'order':return order(s.orders.find(o=>o.id===arg));
  case 'refer':return referrals();
- case 'cards':case 'wallet':return wallet(page==='cards');
+ case 'ledger':case 'receive':case 'nfc':case 'cards':case 'wallet':return country==='KH'?bankPage():wallet(page==='cards');
  case 'activity':s.read=true;save();return btn('usage',icon('ReceiptText',19)+'Machine usage','usageQuick')+'<div class="box">'+activity()+'</div>';
  }
 }
 function render(){
  disposeScan?.();
- if(page==='usage'&&location.hash!=='#/usage')history.replaceState(null,'','#/usage');
- if(page!=='usage'&&location.hash==='#/usage')history.replaceState(null,'',location.pathname+location.search);
+ const routed=['usage','cards','wallet','receive'];
+ if(routed.includes(page)&&location.hash!=='#/'+page)history.replaceState(null,'','#/'+page);
+ if(!routed.includes(page)&&routed.includes(location.hash.slice(2)))history.replaceState(null,'',location.pathname+location.search);
  const previousScroll=$('main')?.scrollTop || 0;
  const previousStrip=$('.nearbyStrip')?.scrollLeft || 0;
  if(playing && (page!=='device'||playing.id!==arg||!s.devices.find(d=>d.id===arg)?.online)){
@@ -303,7 +305,7 @@ function render(){
  }
  if(page==='scan')return mountScan();
  if(authPages.includes(page)){app.innerHTML=auth();localize(app);$('main').scrollTop=previousScroll;return}
- const title={usage:'Machine usage',apps:'All mini apps',nearby:'Nearby vending',station:'Machine details',devices:'My devices',device:s.devices.find(d=>d.id===arg)?.name,profile:'Profile',market:'SAAT Market',cart:'My cart',product:'Product details',order:'Order details',checkout:'Checkout',payment:'Payment'}[page]||mini[page]?.[0]||'SAAT';
+ const title={nfc:'NFC card',ledger:arg?'Card transactions':'Wallet transactions',receive:'My KHQR',usage:'Machine usage',apps:'All mini apps',nearby:'Nearby vending',station:'Machine details',devices:'My devices',device:s.devices.find(d=>d.id===arg)?.name,profile:'Profile',market:'SAAT Market',cart:'My cart',product:'Product details',order:'Order details',checkout:'Checkout',payment:'Payment'}[page]||mini[page]?.[0]||'SAAT';
  const body=content();
  app.innerHTML=header()+`<main class="${page==='home'?'wide':''}">${page!=='home'?`<div class="pageTitle">${ib('back','ChevronLeft','Back')}<h1 ${page==='device'&&s.devices.find(d=>d.id===arg)?.custom?'data-raw':''}>${esc(title)}</h1>${['market','product'].includes(page)?cartBtn():''}</div>`:''}${body}</main>${nav()}`
  localize(app)
@@ -333,6 +335,7 @@ function changeQty(i,amount){
 function action(a,id){
  const d=s.devices.find(d=>d.id===id);
  if(a!=='show'&&dlg.open)dlg.close();
+ if(country==='KH'&&a.startsWith('aw'))return bankAction(a,id);
  switch(a){
  case 'close':return;
  case 'back':return back();
@@ -354,7 +357,7 @@ function action(a,id){
  case 'area':return sheet('Sample location',m.areas.map((v,i)=>item('zone:'+i,'MapPin',v,m.city,'#076ae4',i===s.area?icon('Check'):'')).join(''));
  case 'zone':s.area=+id;save();return render();
  case 'reset':return sheet('Reset this demo?','<p>Restore the original devices, orders and balances for this account.</p>'+primary('resetNow','Reset demo'));
- case 'resetNow':s=seed();initUsage();views=[];return go('home','',true);
+ case 'resetNow':s=seed();initUsage();initBank();views=[];return go('home','',true);
  case 'edit':return sheet('Choose eight apps','<form id="edit">'+Object.keys(mini).map(k=>`<label class="consent"><input name="${k}" type="checkbox" ${s.shortcuts.includes(k)?'checked':''}>${mini[k][0]}</label>`).join('')+'<button class="primary">Save shortcuts</button></form>');
  case 'receipt':return usageReceipt(id);
  case 'vend':return simulateUsage(id);
@@ -384,6 +387,11 @@ function action(a,id){
  case 'pay':{
  if(!pending||!count())return;
  const o={id:'SA-'+(1001+s.orders.length),address:pending.address,zone:+pending.zone,sum:total(),items:Object.entries(s.cart),step:0,ref:referral&&s.cart[referral.product]?referral.code:''};
+ if(country==='KH'&&pending.paySource==='wallet'){
+   const error=applyBank(s.bank,{kind:'order',amount:o.sum,detail:o.id});
+   if(error)return toast(error);
+   o.payment='Asia Weiluy';
+ }
  s.orders.unshift(o);pending=referral=null;s.cart={};record('Order paid · '+o.id,money(o.sum));views=[['orders','','All','',0]];return go('order',o.id,true)}
  case 'advance':{let o=s.orders.find(o=>o.id===id);if(o.step<3)record(id,stages[++o.step]);return render()}
  case 'share':return share(+id);
@@ -439,6 +447,7 @@ document.addEventListener('input',e=>{
 document.addEventListener('submit',e=>{
  e.preventDefault();const f=Object.fromEntries(new FormData(e.target));
  switch(e.target.getAttribute('id')){
+ case 'awForm':if(country==='KH')return bankForm(e.target,f);return;
  case 'auth':return sign(f);
  case 'vend':return completeUsage(e.target,Number(f.units));
  case 'pair':{
@@ -453,8 +462,8 @@ document.addEventListener('submit',e=>{
  }
  save();dlg.close();render()
 });
-const initialUsage=location.hash==='#/usage';
+const initialPage=location.hash.slice(2);
 persistLocale(false);
 restore();
 if(params.has('product')&&goods[Number(params.get('product'))]&&/^[A-Z0-9]{1,12}$/.test(params.get('ref')||''))referral={product:Number(params.get('product')),code:params.get('ref')};
-if(params.has('login'))go('login');else {enter();if(location.hash==='#/scan')scan();else if(initialUsage)go('usage')}
+if(params.has('login'))go('login');else {enter();if(location.hash==='#/scan')scan();else if(['usage','cards','wallet','receive'].includes(initialPage))go(initialPage)}
