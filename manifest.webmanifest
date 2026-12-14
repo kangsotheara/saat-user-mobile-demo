@@ -1,0 +1,12 @@
+{
+ "name":"SAAT User Mobile",
+ "short_name":"SAAT",
+ "id":"./",
+ "scope":"./",
+ "start_url":"./",
+ "display":"standalone",
+ "orientation":"portrait-primary",
+ "background_color":"#ffffff",
+ "theme_color":"#ffffff",
+ "icons":[{"src":"./logo.png","sizes":"1280x1280","type":"image/png","purpose":"any"}]
+}
