@@ -60,6 +60,7 @@ function hero(){
 }
 function shortcuts(list){return `<div class="grid">${list.map(k=>{let [t,n,c]=mini[k];return btn(k,tile(n,c,26)+t,'shortcut')}).join('')}</div>`}
 function deviceRow(d){
+ if(d.type==='linked')return item('device:'+d.id,'Cpu',d.name,d.id,'#1769ed',online(d));
  const desc=d.type==='gps'?position(d):d.type==='lock'?(d.active?'Locked':'Unlocked'):d.type==='filter'?d.life+'% filter life':d.active?'Power on':'Power off';
  return item('device:'+d.id,gear[d.type][1],d.name,desc,mini[d.type==='gps'?'gps':d.type==='lock'?'market':'devices'][2],online(d))
 }
@@ -92,23 +93,32 @@ function tracker(d){
 function device(){
  const d=s.devices.find(d=>d.id===arg);
  if(!d)return empty('Device removed.','devices','My devices');
+ if(d.type==='linked')return `<div class="box padded">${tile('Cpu','#246bea')}<h2>${d.id}</h2><p>${code()} · ${m.areas[d.point]}</p>${online(d)}<p>${qrText('demo')}</p></div>
+ <div class="box">${item('rename:'+d.id,'Pencil','Rename device',d.name)}${item('remove:'+d.id,'Trash2','Remove device','Unpair from this account','#d3434b')}</div>`;
  let detail=d.type==='gps'?tracker(d):`<div class="box padded"><h2>${d.type==='filter'?d.life+'% filter life':d.type==='lock'?(d.active?'Locked':'Unlocked'):(d.active?'Power on · 42 W':'Power off')}</h2><p>${gear[d.type][2]}</p>${d.type==='filter'?primary('product:0','Shop replacement'):primary('toggle:'+d.id,d.type==='lock'?(d.active?'Simulate unlock':'Simulate lock'):'Switch power')}</div>`;
  return `<div class="box"><div class="row">${tile(gear[d.type][1],'#246bea')}<div class="grow"><b>${gear[d.type][0]}</b><small>${d.id}</small></div>${online(d)}</div><div class="row">${d.type==='filter'?icon('Droplets')+' '+d.life+tr('% filter life'):icon('BatteryFull')+' '+d.battery+tr('% battery')} <span class="push inline">${icon('Signal',18)} ${d.online?'Connected':'Disconnected'}</span></div></div>${detail}
  ${heading('Device settings')}<div class="box">${item('rename:'+d.id,'Pencil','Rename device',d.name)}${item('offline:'+d.id,'Radio','Simulate '+(d.online?'offline':'online'),'Demo connection') }${item('remove:'+d.id,'Trash2','Remove device','Unpair from this account','#d3434b')}</div>`
 }
-function addDevice(sample=false){
- let serial=2003;
- while(s.devices.some(d=>d.id==='GPS-'+serial))serial++;
- sheet('Add device',`<p>Pair your own IoT device using its board ID.</p>
- <form id="pair"><label>Device type<select name="type">${Object.entries(gear).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join('')}</select></label>
- <label>Board ID<input name="board" required maxlength="24" placeholder="GPS-2098" value="${sample?'GPS-'+serial:''}"></label>
- ${btn('sample',icon('ScanLine',18)+'Scan sample QR','link')}
- <label>Device name<input name="title" maxlength="32" required placeholder="My car" value="${sample?tr('My car'):''}"></label>
- <label class="consent"><input type="checkbox" required>I own this device or have permission to pair it.</label><button class="primary">Register device</button></form>`)
+function addDevice(scan){
+ const linked=scan?.kind==='activate',id=scan?.id||'';
+ const title=linked?id:scan?tr(gear[scan.type][0]):'';
+ const types=linked?'<option value="linked">'+id+'</option>':Object.entries(gear).map(([k,v])=>`<option value="${k}" ${k===scan?.type?'selected':''}>${v[0]}</option>`).join('');
+ sheet(linked?qrText('activate'):'Add device',`<p>${linked?code()+' · '+tr(area())+'<br>'+qrText('demo'):'Pair your own IoT device using its board ID.'}</p>
+ <form id="pair"><label>Device type<select name="type">${types}</select></label>
+ <label>Board ID<input name="board" required maxlength="24" placeholder="GPS-2098" value="${esc(id)}" ${id?'readonly':''}></label>
+ ${id?'':btn('scan',icon('ScanLine',18)+'Scan QR','link')}
+ <label>Device name<input name="title" maxlength="32" required placeholder="My car" value="${esc(title)}"></label>
+ <label class="consent"><input type="checkbox" required>I own this device or have permission to pair it.</label><button class="primary">${linked?qrText('activate'):'Register device'}</button></form>`)
 }
 function scan(){
- sheet('Scan QR',`<div class="scanner">${icon('QrCode',106)}</div><p>Choose a sample QR code. Camera access is off in this demo.</p>${item('sample','Cpu','Pair a GPS tracker','Fill the board ID')}${item('station:0','Droplets','Water refill','View machine details')}${item('cards','CreditCard','SAAT card','Check balance') }`)
+ if(page==='scan')return;
+ if(location.hash!=='#/scan')history.pushState(null,'','#/scan');
+ go('scan')
 }
+window.addEventListener('hashchange',()=>{
+ if(page==='scan'&&location.hash!=='#/scan')back();
+ else if(location.hash==='#/scan'&&!authPages.includes(page)&&!dlg.open)scan();
+});
 // Vending locations and merchandise
 const distance=i=>[180,350,560,810,980,1200,1650][(i+7-s.area)%7];
 const sorted=()=>stations.map((_,i)=>i).sort((a,b)=>distance(a)-distance(b));
@@ -275,12 +285,14 @@ function content(){
  }
 }
 function render(){
+ disposeScan?.();
  const previousScroll=$('main')?.scrollTop || 0;
  const previousStrip=$('.nearbyStrip')?.scrollLeft || 0;
  if(playing && (page!=='device'||playing.id!==arg||!s.devices.find(d=>d.id===arg)?.online)){
   clearInterval(playing.timer);
   playing=null
  }
+ if(page==='scan')return mountScan();
  if(authPages.includes(page)){app.innerHTML=auth();localize(app);$('main').scrollTop=previousScroll;return}
  const title={apps:'All mini apps',nearby:'Nearby vending',station:'Machine details',devices:'My devices',device:s.devices.find(d=>d.id===arg)?.name,profile:'Profile',market:'SAAT Market',cart:'My cart',product:'Product details',order:'Order details',checkout:'Checkout',payment:'Payment'}[page]||mini[page]?.[0]||'SAAT';
  const body=content();
@@ -336,7 +348,6 @@ function action(a,id){
  case 'resetNow':s=seed();save();views=[];return go('home','',true);
  case 'edit':return sheet('Choose eight apps','<form id="edit">'+Object.keys(mini).map(k=>`<label class="consent"><input name="${k}" type="checkbox" ${s.shortcuts.includes(k)?'checked':''}>${mini[k][0]}</label>`).join('')+'<button class="primary">Save shortcuts</button></form>');
  case 'add':return addDevice();
- case 'sample':return addDevice(true);
  case 'scan':return scan();
  case 'gps':{let list=s.devices.filter(d=>d.type==='gps');return list.length===1?go('device',list[0].id):go('gps')}
  case 'rename':return sheet('Rename device',`<form id="rename"><label>Device name<input name="title" required maxlength="32" value="${esc(d.name)}"></label><button class="primary">Save name</button></form>`);
@@ -428,4 +439,4 @@ document.addEventListener('submit',e=>{
 persistLocale(false);
 restore();
 if(params.has('product')&&goods[Number(params.get('product'))]&&/^[A-Z0-9]{1,12}$/.test(params.get('ref')||''))referral={product:Number(params.get('product')),code:params.get('ref')};
-if(params.has('login'))go('login');else enter();
+if(params.has('login'))go('login');else {enter();if(location.hash==='#/scan')scan()}

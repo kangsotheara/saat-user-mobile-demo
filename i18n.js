@@ -70,6 +70,8 @@ Orders|ការបញ្ជាទិញ|Đơn hàng|ຄຳສັ່ງຊື້
 Refer & earn|ណែនាំមិត្ត|Giới thiệu|ແນະນຳໝູ່
 Saved places|ទីតាំងបានរក្សាទុក|Địa điểm đã lưu|ສະຖານທີ່ທີ່ບັນທຶກ
 Activity|សកម្មភាព|Hoạt động|ກິດຈະກຳ
+Payment simulated|បានសាកល្បងការទូទាត់|Đã mô phỏng thanh toán|ຈຳລອງການຊຳລະແລ້ວ
+Account connected|បានភ្ជាប់គណនី|Đã liên kết tài khoản|ເຊື່ອມບັນຊີແລ້ວ
 Scan QR|ស្កេន QR|Quét QR|ສະແກນ QR
 Add device|បន្ថែមឧបករណ៍|Thêm thiết bị|ເພີ່ມອຸປະກອນ
 Nearby vending|ម៉ាស៊ីនលក់នៅជិត|Máy bán hàng gần đây|ຕູ້ຂາຍໃກ້ຄຽງ
@@ -151,16 +153,12 @@ Device type|ប្រភេទឧបករណ៍|Loại thiết bị|ປະເ�
 Board ID|លេខសម្គាល់បន្ទះបញ្ជា|Mã bo mạch|ລະຫັດບອດ
 Register device|ចុះឈ្មោះឧបករណ៍|Đăng ký thiết bị|ລົງທະບຽນອຸປະກອນ
 Pair your own IoT device using its board ID.|ភ្ជាប់ឧបករណ៍ IoT ដោយប្រើលេខសម្គាល់បន្ទះបញ្ជា។|Ghép nối thiết bị IoT bằng mã bo mạch.|ຈັບຄູ່ອຸປະກອນ IoT ດ້ວຍລະຫັດບອດ.
-Scan sample QR|ស្កេន QR គំរូ|Quét QR mẫu|ສະແກນ QR ຕົວຢ່າງ
 I own this device or have permission to pair it.|ខ្ញុំជាម្ចាស់ឧបករណ៍នេះ ឬមានសិទ្ធិភ្ជាប់វា។|Tôi sở hữu hoặc được phép ghép nối thiết bị này.|ຂ້ອຍເປັນເຈົ້າຂອງ ຫຼື ໄດ້ຮັບອະນຸຍາດໃຫ້ຈັບຄູ່ອຸປະກອນນີ້.
 This device is already paired.|បានភ្ជាប់ឧបករណ៍នេះរួចហើយ។|Thiết bị này đã được ghép nối.|ອຸປະກອນນີ້ຈັບຄູ່ແລ້ວ.
 Enter a name and a board ID with 5–24 letters, digits or hyphens.|បញ្ចូលឈ្មោះ និងលេខសម្គាល់ពី ៥ ដល់ ២៤ តួ ដោយប្រើអក្សរ លេខ ឬសហសញ្ញា។|Nhập tên và mã bo mạch gồm 5–24 chữ cái, chữ số hoặc dấu gạch nối.|ໃສ່ຊື່ ແລະ ລະຫັດບອດ 5–24 ຕົວ ເປັນຕົວອັກສອນ ຕົວເລກ ຫຼື ຂີດຕໍ່.
 Device is offline. Reconnect in device settings.|ឧបករណ៍ក្រៅបណ្ដាញ។ ភ្ជាប់ឡើងវិញក្នុងការកំណត់។|Thiết bị ngoại tuyến. Kết nối lại trong cài đặt.|ອຸປະກອນອອບລາຍ. ເຊື່ອມຕໍ່ຄືນໃນການຕັ້ງຄ່າ.
 Reconnect the tracker to play a route.|ភ្ជាប់ GPS ឡើងវិញដើម្បីមើលដំណើរ។|Kết nối lại GPS để phát lộ trình.|ເຊື່ອມຕໍ່ GPS ຄືນເພື່ອເບິ່ງເສັ້ນທາງ.
 No paired devices here.|មិនទាន់មានឧបករណ៍ភ្ជាប់ទេ។|Chưa có thiết bị ghép nối.|ຍັງບໍ່ມີອຸປະກອນທີ່ຈັບຄູ່.
-Choose a sample QR code. Camera access is off in this demo.|ជ្រើសរើស QR គំរូ។ ការសាកល្បងនេះមិនប្រើកាមេរ៉ាទេ។|Chọn mã QR mẫu. Bản dùng thử không sử dụng camera.|ເລືອກ QR ຕົວຢ່າງ. ການທົດລອງນີ້ບໍ່ໃຊ້ກ້ອງ.
-Pair a GPS tracker|ភ្ជាប់ឧបករណ៍ GPS|Ghép nối GPS|ຈັບຄູ່ GPS
-Fill the board ID|បំពេញលេខសម្គាល់|Điền mã bo mạch|ປ້ອນລະຫັດບອດ
 View machine details|មើលព័ត៌មានម៉ាស៊ីន|Xem chi tiết máy|ເບິ່ງລາຍລະອຽດຕູ້
 SAAT card|កាត SAAT|Thẻ SAAT|ບັດ SAAT
 Check balance|ពិនិត្យសមតុល្យ|Kiểm tra số dư|ກວດຍອດເງິນ
