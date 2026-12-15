@@ -43,7 +43,7 @@ const online=d=>`<span class="status ${d.online?'':'offline'}">${d.online?'Onlin
 const cartBtn=()=>btn('cart',icon('ShoppingCart')+(count()?`<sup>${count()}</sup>`:''),'round','Cart');
 const tabs=[['home','House','Home'],['nearby','MapPin','Nearby'],['scan','ScanLine','Scan'],['market','ShoppingBag','Market'],['profile','UserRound','Profile']];
 function nav(){
- const section=['product','cart','checkout','payment','orders','order'].includes(page)?'market':['saved','station'].includes(page)?'nearby':['usage','addresses'].includes(page)?'profile':page;
+ const section=['product','cart','checkout','payment','orders','order'].includes(page)?'market':['saved','station'].includes(page)?'nearby':['usage','addresses','refer'].includes(page)?'profile':page;
  return `<nav>${tabs.map(([a,n,t])=>btn(a,`<span>${icon(n,23)}</span>${t}`,a==='scan'?'scan':section===a?'current':'')).join('')}</nav>`
 }
 function header(){
@@ -109,7 +109,7 @@ function scan(context=''){
 }
 window.addEventListener('hashchange',()=>{
  if(page==='scan'&&location.hash!=='#/scan')back();
- else if(['usage','cards','wallet','receive','devices','addresses','market','orders'].includes(location.hash.slice(2))&&!authPages.includes(page)&&!dlg.open)go(location.hash.slice(2));
+ else if(['usage','cards','wallet','receive','devices','addresses','market','orders','refer'].includes(location.hash.slice(2))&&!authPages.includes(page)&&!dlg.open)go(location.hash.slice(2));
  else if(location.hash==='#/scan'&&!authPages.includes(page)&&!dlg.open)scan();
 });
 // Vending locations and merchandise
@@ -164,21 +164,12 @@ function productCard(i){
 const step=(i,n)=>`<div class="step">${ib('minus:'+i,n===1&&i!=='qty'?'Trash2':'Minus','Decrease quantity','')}${n}${ib('plus:'+i,'Plus','Increase quantity','')}</div>`;
 function product(i){
  let [name,pic,price,desc]=goods[i];
- return `<div class="largePic">${img(pic)}</div><h1>${name}</h1><h2 class="blue">${shopPrice(price)}</h2><p>${desc}</p>${referral?.product==i?'<p class="notice">Referral applied · '+esc(referral.code)+'</p>':''}
+ return `<div class="largePic">${img(pic)}</div><h1>${name}</h1><h2 class="blue">${shopPrice(price)}</h2><p>${desc}</p>${s.coupon&&refTerms(price).ref===s.coupon?'<p class="notice">Referral applied · '+esc(s.coupon)+'</p>':''}
  <div class="between"><b>Quantity</b>${step('qty',quantity)}</div>
  ${primary('buy:'+i,'Add to cart · '+shopPrice(price,quantity),'ShoppingCart')}
  ${btn('share:'+i,icon('Share2',18)+'Refer this product','secondary')}`
 }
 const code=()=>phone==='demo'?'DARA24':'SAAT'+country+'26';
-function share(i){
- const url=new URL(location.href);url.search='';url.hash='';url.searchParams.set('market',country);url.searchParams.set('lang',lang);url.searchParams.set('product',i);url.searchParams.set('ref',code());
- sheet('Refer '+goods[i][0],`<p>Friends can open this product using your link. Test a friend’s purchase to preview your points.</p><label>Product link<input readonly id="url" value="${esc(url.href)}"></label>${primary('copy','Copy link','Copy')}${btn('simulate:'+i,'Simulate a friend’s order','secondary')}<small>Demo points have no cash value. A private preview requires access.</small>`)
-}
-function referrals(){
- return `<div class="balance"><div>Referral points · ${code()}</div><h1>${s.referrals.length*100} pts</h1>${s.referrals.length} simulated purchases</div><p>Refer a product to earn 100 demo points per completed friend order.</p>
- ${s.referrals.length?heading('Referral history')+'<div class="box">'+s.referrals.map(i=>item('product:'+i,'Gift',goods[i][0],'+100 points')).join('')+'</div>':''}
- ${heading('Choose a product')}<div class="box">${goods.map(([name,pic,price],i)=>btn('share:'+i,`${img(pic)}<span class="grow"><b>${name}</b><small>${shopPrice(price)}</small></span>${icon('Share2',18)}`,'row')).join('')}</div>`
-}
 function wallet(card){
  return `<div class="balance ${card?'purple':''}">${card?'Physical card · •• 8302':'Default wallet · 0123 4567'}<h1>${money(card?s.card:s.balance)}</h1>${card?(s.frozen?'Frozen':'Active'):'Personal balance'}</div>
  <div class="box">${item(card?'wallet':'cards',card?'Wallet':'CreditCard',card?'Wallet balance':'Card balance',money(card?s.balance:s.card))}${card?item('freeze','Snowflake',s.frozen?'Unfreeze card':'Freeze card','Card controls'):''}</div>
@@ -233,7 +224,15 @@ function sign(f){
 function enter(number='demo'){
  phone=number;restore();bankReview=null;bankHidden=false;views=[];challenge=null;lastPhone='';
  go('home','',true);
- if(referral){go('product',String(referral.product))}
+ if(referral){
+  const {product,code}=referral;
+  const b=refBook(),me=refMe(),parent=refLookup(code),error=refProblem(b,me,parent);
+  referral=null;
+  if(!b.parents[me]&&!error){s.coupon=refCode(parent);s.couponRevision=b.revisions[me]||0;save()}
+  refCleanLink();
+  if(product===null)go('market');else go('product',String(product));
+  if(error)toast(error);else if(!b.parents[me])toast('Coupon applied');
+ }
 }
 function fail(msg){
  const form=dlg.open?dlg:document.querySelector('form');
@@ -263,7 +262,7 @@ function content(){
 }
 function render(){
  disposeScan?.();
- const routed=['usage','cards','wallet','receive','devices','addresses','market','orders'];
+ const routed=['usage','cards','wallet','receive','devices','addresses','market','orders','refer'];
  if(routed.includes(page)&&location.hash!=='#/'+page)history.replaceState(null,'','#/'+page);
  if(!routed.includes(page)&&routed.includes(location.hash.slice(2)))history.replaceState(null,'',location.pathname+location.search);
  const previousScroll=$('main')?.scrollTop || 0;
@@ -304,6 +303,8 @@ function changeQty(i,amount){
 function action(a,id){
  const d=s.devices.find(d=>d.id===id);
  if(a!=='show'&&dlg.open)dlg.close();
+ if((a==='shopPlace'||a==='checkout')&&$('#refInput')?.value?.trim())return refApply($('#refInput').value);
+ if(a.startsWith('ref')&&a!=='refer')return refAction(a,id);
  if(a.startsWith('shop'))return shopAction(a,id);
  if(a.startsWith('iot'))return iotAction(a,id);
  if(['rename','toggle','offline','live','ping'].includes(a)&&!canOperate(d))return;
@@ -330,7 +331,7 @@ function action(a,id){
  case 'area':return sheet('Sample location',m.areas.map((v,i)=>item('zone:'+i,'MapPin',v,m.city,'#076ae4',i===s.area?icon('Check'):'')).join(''));
  case 'zone':s.area=+id;save();return render();
  case 'reset':return sheet('Reset this demo?','<p>Restore the original devices, orders and balances for this account.</p>'+primary('resetNow','Reset demo'));
- case 'resetNow':s=seed();resetDevices();initUsage();initBank();views=[];return go('home','',true);
+ case 'resetNow':refResetConnection();s=seed();resetDevices();initUsage();initBank();views=[];return go('home','',true);
  case 'edit':return sheet('Choose eight apps','<form id="edit">'+Object.keys(mini).map(k=>`<label class="consent"><input name="${k}" type="checkbox" ${s.shortcuts.includes(k)?'checked':''}>${mini[k][0]}</label>`).join('')+'<button class="primary">Save shortcuts</button></form>');
  case 'receipt':return usageReceipt(id);
  case 'vend':return simulateUsage(id);
@@ -357,8 +358,6 @@ function action(a,id){
  case 'save':s.saved=s.saved.includes(+id)?s.saved.filter(i=>i!==+id):[...s.saved,+id];save();return render();
  case 'plus':case 'minus':case 'buy':return changeQty(id,a==='buy'?quantity:a==='plus'?1:-1);
  case 'share':return share(+id);
- case 'copy':{const url=$('#url').value;navigator.clipboard?.writeText(url).then(()=>toast('Product link copied')).catch(()=>share(+new URL(url).searchParams.get('product')));if(!navigator.clipboard)sheet('Copy this link','<p>'+esc(url)+'</p>');return}
- case 'simulate':s.referrals.unshift(+id);record('Referral · +100 points',goods[id][0]);go('refer');return toast('Friend order simulated · +100 points');
  case 'freeze':s.frozen=!s.frozen;record('Card •• 8302',s.frozen?'Frozen':'Active');return render();
  case 'transfer':if(country==='KH')return; if(s.frozen)return toast('Unfreeze your card first.');return sheet('Wallet to card',`<p>Available · ${money(s.balance)}</p><form id="transfer"><label>Amount (${m.unit})<input name="amount" type="number" min="${m.scale}" step="${m.scale}" max="${s.balance*m.scale}" value="${5000*m.scale}" required></label><button class="primary">Confirm demo transfer</button></form>`);
  default:if(a==='home')views=[];go(a,id,a==='home');
@@ -425,6 +424,7 @@ document.addEventListener('submit',e=>{
  }
  case 'edit':if(Object.keys(f).length!==8)return fail('Choose exactly eight apps.');s.shortcuts=Object.keys(f);save();dlg.close();return go('home');
  case 'transfer':{if(country==='KH')return;let amount=Number(f.amount)/m.scale;if(s.frozen||amount<=0||amount>s.balance||!Number.isInteger(amount))return fail('Check the amount and card status.');s.balance-=amount;s.card+=amount;record('Wallet to card',money(amount));render();return sheet('Transfer complete',`<p>${money(amount)} added to card •• 8302</p><p>Wallet · ${money(s.balance)}<br>Card · ${money(s.card)}</p>${primary('close','Done')}`)}
+ case 'refCoupon':return refApply(f.coupon);
  case 'shopAddress':case 'shopPhone':return shopSubmit(e.target,f);
  }
  save();dlg.close();render()
@@ -432,5 +432,8 @@ document.addEventListener('submit',e=>{
 const initialPage=location.hash.slice(2);
 persistLocale(false);
 restore();
-if(params.has('product')&&goods[Number(params.get('product'))]&&/^[A-Z0-9]{1,12}$/.test(params.get('ref')||''))referral={product:Number(params.get('product')),code:params.get('ref')};
-if(params.has('login'))go('login');else {enter();if(location.hash==='#/scan')scan();else if(['usage','cards','wallet','receive','devices','addresses','market','orders'].includes(initialPage))go(initialPage)}
+if(/^[A-Z0-9]{1,12}$/i.test(params.get('ref')||'')){
+ const i=Number(params.get('product'));
+ referral={product:params.has('product')&&goods[i]?i:null,code:params.get('ref')};
+}
+if(params.has('login'))go('login');else {enter();if(location.hash==='#/scan')scan();else if(['usage','cards','wallet','receive','devices','addresses','market','orders','refer'].includes(initialPage))go(initialPage)}

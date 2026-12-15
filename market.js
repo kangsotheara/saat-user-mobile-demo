@@ -48,10 +48,11 @@ function shopLines(entries,currency){
 }
 function shopQuote(){
  const currency=shopCurrency(),lines=shopLines(Object.entries(s.cart),currency),address=selectedAddress();
- return {currency,lines,address,mobile:s.cartPhone||shopPhone(),subtotal:lines.reduce((v,l)=>v+l.qty*l.unit,0),
+ const subtotal=lines.reduce((v,l)=>v+l.qty*l.unit,0);
+ return {currency,lines,address,mobile:s.cartPhone||shopPhone(),subtotal,...refTerms(subtotal),
   ...(address?shopDelivery(address.pin,lines,currency):{km:null,fee:null})};
 }
-const shopTotal=o=>shopMoney(o.subtotal+o.fee,o.currency);
+const shopTotal=o=>shopMoney(o.subtotal-(o.discount||0)+o.fee,o.currency);
 function shopEvent(o,step){
  o.step=step;o.events.push({step,at:new Date().toISOString(),fee:o.fee});
  record(o.id+' · '+tr(shopStages[step]),shopTotal(o));
@@ -59,14 +60,15 @@ function shopEvent(o,step){
 function placeShopOrder(){
  if(!count()||!selectedAddress())return;
  const q=shopQuote(),id='SA-'+(1001+s.orders.length);
- const o={...q,id,address:{...q.address,pin:[...q.address.pin]},events:[],ref:referral&&s.cart[referral.product]?referral.code:''};
- s.orders.unshift(o);s.cart={};delete s.cartPhone;delete s.shipTo;referral=null;
+ const o={...q,id,address:{...q.address,pin:[...q.address.pin]},events:[],rewardId:q.reward?refUid():null};
+ s.orders.unshift(o);s.cart={};delete s.cartPhone;delete s.shipTo;refClear();
  shopEvent(o,0);
  views=[['market','','All','',0],['orders','','All','',0],['order',id,'All','',0]];
  go('payment',id,true);
 }
 function shopAdvance(o,from){
  if(!o||o.step!==from||from<0||from>=4)return false;
+ if(from===0&&!refPayment(o))return false;
  shopEvent(o,from+1);return true;
 }
 function shopChangeAddress(o,a,approved=false){
@@ -76,10 +78,10 @@ function shopChangeAddress(o,a,approved=false){
  if(repay&&!approved){
   return sheet('Delivery fee changed',`<p>Changing this address requires a new simulated payment.</p>
    <h2>${shopMoney(o.fee,o.currency)} → ${shopMoney(change.fee,o.currency)}</h2>
-   <p>${tr('Total')} · ${shopMoney(o.subtotal+change.fee,o.currency)}</p>${primary('shopApprove:'+a.id,'Change and pay again')}${btn('close','Cancel','secondary')}`);
+   <p>${tr('Total')} · ${shopTotal({...o,...change})}</p>${primary('shopApprove:'+a.id,'Change and pay again')}${btn('close','Cancel','secondary')}`);
  }
  Object.assign(o,change,{address:{...a,pin:[...a.pin]}});
- if(repay)shopEvent(o,0);else save();
+ if(repay){refSuspend(o);shopEvent(o,0)}else save();
  render();if(repay)go('payment',o.id);
 }
 function shopReorder(o){
@@ -181,14 +183,15 @@ function shopBill(o,editing=false){
  <span class="grow"><b>${esc(l.name)}</b><small>${editing?'':l.qty+' × '}${fmt(l.unit)}</small></span>
  ${editing?step(String(l.i),l.qty):`<b>${fmt(l.unit*l.qty)}</b>`}</div>`).join('')}
  <div class="shopLine shopDivider"><span>Subtotal</span><span>${fmt(o.subtotal)}</span></div>
+ ${o.discount?`<div class="shopLine refSaving"><span>${tr('Coupon')} · ${esc(o.ref)} · 5%</span><b>−${fmt(o.discount)}</b></div>`:''}
  <div class="shopLine"><span>Delivery fee</span><span>${o.fee==null?'—':fmt(o.fee)}</span></div>
  <div class="shopLine shopTotal"><b>Total</b><strong>${o.fee==null?'—':shopTotal(o)}</strong></div>
- ${o.ref?`<small>Referral applied · ${esc(o.ref)}</small>`:''}</section>`;
+</section>`;
 }
 function shopCart(){
  if(!count())return empty('Your cart is empty.','market','Browse products');
  const o=shopQuote(),edit=page==='cart';
- return shopDeliveryBox(o,true)+shopBill(o,edit)+
+ return refCoupon(o)+shopDeliveryBox(o,true)+shopBill(o,edit)+
  (edit?primary('checkout','Checkout','ShoppingCart')+btn('market','Continue shopping','secondary'):
  `<div class="shopMethod">${icon('QrCode',19)}<span>${shopNetwork()}</span> · <span>Simulation</span></div>`+
  (o.address?primary('shopPlace',tr('Place order')+' · '+shopTotal(o),'Package'):'<p class="note">Add a delivery address.</p>')+
@@ -198,7 +201,7 @@ function shopPayment(o){
  return `<section class="box shopBox shopPayment">
  <div class="shopBadge">${shopNetwork()}</div><h1>${shopTotal(o)}</h1><small>${o.id}</small>
  <img alt="Sample QR" src="${shopCodes[country]}"><small>No money will move. This is a sample QR.</small></section>
- ${primary('shopPay','Simulate payment','CircleCheck')}${btn('back','Pay later','secondary')}${shopBill(o)}${shopDeliveryBox(o)}`;
+ ${o.reward?`<div class="refPay">${icon('Ticket',17)}${o.ref} · 5% · −${shopMoney(o.discount,o.currency)}</div>`:''}${primary('shopPay','Simulate payment','CircleCheck')}${btn('back','Pay later','secondary')}${shopBill(o)}${shopDeliveryBox(o)}`;
 }
 function shopHistory(){
  if(!s.orders.length)return empty('No orders yet.','market','Explore Market');
@@ -225,12 +228,12 @@ function shopDetails(o){
   controls=(o.proof?`<section class="box shopBox"><b>Proof of delivery</b><img class="shopProof" alt="Proof of delivery" src="${esc(o.proof)}"></section>`:'')+
    primary('shopAgain','Order again','RefreshCw')+(o.lines.some(l=>group(l.i)==='Devices')?btn('add',icon('Cpu')+'Register a device','secondary'):'');
  }
- return shopTracking(o)+controls+shopDeliveryBox(o)+shopBill(o)+btn('shopOrders','View orders','secondary');
+ return shopTracking(o)+controls+(o.reward?btn('refer',icon('UsersRound',18)+'Refer & earn','secondary'):'')+shopDeliveryBox(o)+shopBill(o)+btn('shopOrders','View orders','secondary');
 }
 function shopView(){
  shopInit();
  switch(page){
-  case 'market':return shopToolbar()+search('Search SAAT Market',['All','Devices','Household','Food']);
+  case 'market':return shopToolbar()+refMarket()+search('Search SAAT Market',['All','Devices','Household','Food']);
   case 'addresses':return shopBook();
   case 'cart':case 'checkout':return shopCart();
   case 'orders':return shopHistory();

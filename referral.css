@@ -1,0 +1,63 @@
+.refSwitch,.refMember,.refTicket,.refSplit,.refStats,.refMarket,.refInput,.refPay,.refCoupon label,.refTabs{display:flex;align-items:center}
+.refSwitch,.refMarket{width:100%;text-align:left;gap:10px}
+.refSwitch{margin:-6px 0 12px;color:#164370;justify-content:flex-start;min-height:40px}
+.refSwitch b,.refMember b{overflow-wrap:anywhere}
+.refSwitch span:not(.refAvatar){margin-left:auto;font-size:.82rem;font-weight:600;color:var(--blue);text-align:right}
+.refAvatar{display:inline-grid;place-items:center;flex:none;width:38px;height:38px;border-radius:50%;background:#e0efff;color:#115eca;font-weight:700;font-size:1.02rem}
+.refSwitch .refAvatar{width:32px;height:32px}
+.refB{background:#e1f6f2;color:#036b5d}.refC{background:#f0e8ff;color:#713ac9}.refD{background:#ffeedf;color:#ad4c00}
+.refKey{font-size:.82rem;color:#164370;font-weight:650}
+.refHero{padding:16px 18px 15px;border-radius:22px;background:radial-gradient(ellipse at 99% 92%,#38d7db66,transparent 52%),linear-gradient(118deg,#0c42af,#136df3 72%,#2189f1);color:white;position:relative;isolation:isolate;overflow:hidden}
+.refHero:before,.refHero:after{content:"";position:absolute;z-index:-1;border:1px solid #ffffff32;border-radius:50%;width:246px;height:246px;right:-144px;top:-65px;box-shadow:0 0 0 21px #ffffff09,0 0 0 43px #ffffff0b}
+.refHero:after{top:-150px;right:-90px}
+.refHero .shopLine{font-size:.92rem;font-weight:550}
+.refHelp{color:white;width:36px;height:36px;margin:-5px -5px -5px 0}
+.refAmount{font-size:2rem;line-height:1.24;font-weight:720;letter-spacing:-.04em;margin:4px 0;overflow-wrap:anywhere}
+.refOther{font-weight:600;margin:0 0 5px}
+.refSplit{gap:12px;flex-wrap:wrap;font-size:.82rem;line-height:1.6;color:#eff7ff}
+.refSplit b{color:white;margin-left:3px}.refSplit span+span{padding-left:12px;border-left:1px solid #ffffff55}
+.refTicket{margin-top:15px;gap:8px;border-radius:13px;background:white;padding:10px 11px 10px 14px;color:#132541}
+.refTicket b,.refShareKey{letter-spacing:.055em;font-size:1.13rem;line-height:1.3;font-weight:720}
+.refTicket small{font-size:.77rem;margin:0 0 1px}
+.refCopy,.refShare{color:var(--blue);border-radius:10px;min-width:36px;min-height:39px;font-size:.86rem;font-weight:600}
+.refShare{background:#eaf3ff;padding:6px 12px}
+.refShareKey{padding:14px;text-align:center;background:#eaf3ff;color:#1264e8;border-radius:12px;font-size:1.4rem}
+.refConnection{padding:16px 2px;color:#1c385b;font-size:.91rem}
+.refConnection .shopLine{gap:9px}
+.refConnection small{margin-top:3px;font-size:.8rem}
+.refLeave{min-height:42px;font-size:.83rem;font-weight:600;color:#bb4253}
+.refPanel{padding:12px 15px 5px}
+.refTabs{padding:4px;background:#f0f4fa;border-radius:12px}
+.refTabs button{border-radius:9px;width:50%;min-height:38px;padding:5px 2px;color:#617590;font-weight:600;font-size:.88rem}
+.refTabs .on{background:white;color:var(--blue);box-shadow:0 2px 6px #12387712}
+.refStats{justify-content:space-around;padding:12px 0;color:#627994;font-size:.81rem;font-weight:550;border-bottom:1px solid var(--line)}
+.refEmpty{padding:22px 6px;text-align:center;color:#7990b1}.refEmpty small{margin-top:7px}
+.refMember{gap:11px;min-height:60px;padding:10px 0;font-size:.91rem}
+.refMember strong,.refSaving,.refPay{color:#087961}
+.refMember strong{font-size:.92rem}
+.refMember small{margin-top:1px;font-size:.77rem}
+.refMember+.refMember,.refBranch+.refBranch{border-top:1px solid var(--line)}
+.refChild{margin-left:43px;position:relative}
+.refChild:before{content:"";position:absolute;top:-11px;bottom:50%;left:-25px;border:solid #d8e5f5;border-width:0 0 2px 2px;border-radius:0 0 0 11px;width:18px}
+.refChild:not(:last-child):after{content:"";position:absolute;left:-25px;border-left:2px solid #d8e5f5;top:34%;bottom:0}
+.refChild .refAvatar{width:32px;height:32px;font-size:.9rem}
+.refCredit{text-align:right;max-width:48%;overflow-wrap:anywhere}
+.refMarket{background:#eff6ff;color:#123f85;padding:10px 13px;border-radius:16px;margin-bottom:14px;font-size:.93rem}
+.refMarket small{margin-top:1px;color:#356197;font-size:.82rem}
+.refMarket .tile{width:39px;height:39px;border-radius:12px}
+.refCoupon{border:1px dashed #accaef;background:#f6faff;border-radius:16px;padding:12px 14px;margin-bottom:14px;font-size:.91rem}
+.refCoupon label{font-size:.91rem;margin:0;gap:6px}
+.refCoupon .link{font-size:.81rem;min-height:34px}
+.refInput{gap:8px;margin-top:6px}
+.refInput input{flex:1;width:100%;min-width:0;margin:0;background:white;font-size:1rem;text-transform:uppercase}
+.refInput input::placeholder{text-transform:none}
+.refInput button{border-radius:12px;height:46px;background:var(--blue);color:white;padding:0 16px;font-weight:600}
+.refCoupon>small{margin-top:7px;font-size:.79rem}
+.refCoupon.active{background:#f1fbf7;color:#077458;border:1px solid #bce7d6}
+.refCoupon.active .grow small{color:#337560}
+.refPay{font-size:.9rem;font-weight:600;margin-top:14px;justify-content:center;gap:6px}
+@media(max-width:360px){
+ .refHero{padding:14px 12px}.refTicket{gap:4px;padding:10px}.refShare{padding:6px 8px}
+ .refCoupon .shopLine{gap:5px;flex-wrap:wrap}.refPanel{padding:10px 10px 4px}
+ .refSplit{gap:8px;font-size:.79rem}.refConnection .shopLine{gap:7px}
+}
