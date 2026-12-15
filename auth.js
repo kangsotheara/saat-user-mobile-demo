@@ -163,6 +163,7 @@ class DemoAuth{
 }
 
 const authText={
+  welcome: 'Welcome to|សូមស្វាគមន៍មកកាន់|Chào mừng đến|ຍິນດີຕ້ອນຮັບສູ່',
   disconnect: 'Verify to disconnect|ផ្ទៀងផ្ទាត់ដើម្បីផ្ដាច់ការភ្ជាប់|Xác minh để ngắt kết nối|ຢືນຢັນເພື່ອຕັດການເຊື່ອມຕໍ່',
   confirmLeave: 'Verify and disconnect|ផ្ទៀងផ្ទាត់ និងផ្ដាច់ការភ្ជាប់|Xác minh và ngắt kết nối|ຢືນຢັນ ແລະ ຕັດການເຊື່ອມຕໍ່',
   linked: 'Disconnect from|ផ្ដាច់ការភ្ជាប់ពី|Ngắt kết nối với|ຕັດການເຊື່ອມຕໍ່ຈາກ',
@@ -238,27 +239,46 @@ function cancel(){
   number=display='';
   success=false;
 }
+// The same wordmark, market controls and illustrated card used by the home feed.
+function topBar(w,locked){
+  const market=`<span aria-hidden="true">${flags[country]}</span>${country}`;
+  const picker=locked?`<span class="place marketSwitch fixed-market">${market}</span>`:
+    `<label class="place marketSwitch">${market}${icon('ChevronDown',15)}
+    <select name="country" id="market" aria-label="${w('country')}">${Object.keys(markets).map(k=>
+      `<option value="${k}" ${country===k?'selected':''}>${tr(markets[k].name)} (${markets[k].code})</option>`).join('')}</select></label>`;
+  return `<header class="access-top"><div class="top">
+    <div class="inline brand"><span class="logo"><img src="./logo.png" alt="">SAAT</span><span class="badge">${tr('Demo')}</span></div>
+    <div class="inline actions">${picker}
+      <label class="place langSwitch access-lang">${icon('Languages',18)}${lang.toUpperCase()}
+        <select name="lang" aria-label="${tr('Language')}">${languagesForMarket(country).map(l=>
+          `<option value="${l}" lang="${l}" ${l===lang?'selected':''}>${languageNames[l]}</option>`).join('')}</select>
+      </label>
+    </div></div></header>`;
+}
+function banner(w,title,login){
+  if(!login)return `<div class="hero access-step"><h1>${title}</h1></div>`;
+  const play='<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2 L14 8 L4 14 Z" stroke="currentColor" stroke-linejoin="round" fill="none" stroke-width="1.6"/></svg>';
+  return `<div class="hero access-welcome">
+    <div class="intro"><div class="access-greeting">${w('welcome')} <strong>SAAT</strong></div>
+    ${btn('authUI:trial',play+w('demo'),'track')}</div></div>`;
+}
 function form(){
   const w=authWords(lang), login=page==='login', creating=page==='create', reset=page==='password';
   const verifying=page==='verify', leave=leaving();
   const title=w(leave?'disconnect':reset?'reset':page==='forgot'?'recover':page);
-  const field=(id,label,inside)=>`<div class="access-field"><label for="${id}">${label}</label><div class="access-input">${inside}</div></div>`;
+  const link=(id,label,cls='')=>btn('authUI:'+id,label,'access-link '+cls);
+  const field=(id,label,inside)=>`<div class="access-field"><div class="between"><label for="${id}">${label}</label>
+    ${login&&id==='pass'?link('forgot',w('recover'),'forgot'):''}</div><div class="access-input">${inside}</div></div>`;
   const password=(id,label)=>field(id,w(label),icon('LockKeyhole',18)+
     `<input id="${id}" name="${id}" type="password" autocomplete="${login?'current':'new'}-password" maxlength="128" required>`+
     (id==='pass'?ib('authUI:show','Eye',w('show'),'access-link'):''));
-  const link=(id,label,cls='')=>btn('authUI:'+id,label,'access-link '+cls);
-  const picker=`<label class="access-lang">${icon('Globe',16)}${languageNames[lang]}${icon('ChevronDown',14)}
-    <select name="lang" aria-label="${tr('Language')}">${languagesForMarket(country).map(l=>`<option value="${l}" lang="${l}" ${l===lang?'selected':''}>${languageNames[l]}</option>`).join('')}</select></label>`;
   let fields='';
   if(!verifying&&!reset){
-    fields+=field('market',w('country'),`<span class="access-flag" aria-hidden="true">${flags[country]}</span>
-      <select id="market" name="country">${Object.keys(markets).map(k=>`<option value="${k}" ${country===k?'selected':''}>${tr(markets[k].name)}</option>`).join('')}</select>${icon('ChevronDown',18)}`);
-    fields+=field('phone',w('phone'),`<b>${m.code}</b><input type="tel" id="phone" name="phone" maxlength="25" value="${esc(number)}" autocomplete="tel-national" required>`);
+    fields+=field('phone',w('phone'),`${icon("Smartphone",19)}<b>${m.code}</b><input type="tel" id="phone" name="phone" maxlength="25" value="${esc(number)}" autocomplete="tel-national" required>`);
     if(creating)fields+=field('display',w('name'),icon('UserRound',18)+`<input id="display" name="display" value="${esc(display)}" autocomplete="nickname" maxlength="32" required>`);
   }
   if(login||creating||reset)fields+=password('pass',reset?'newPass':'password');
   if(creating||reset)fields+=`<small>${w('weak')}</small>`+password('repeat','confirm');
-  if(login)fields+=link('forgot',w('recover'),'forgot');
   if(login||creating)fields+=`<div class="access-consent"><input type="checkbox" id="agree" name="accept" aria-required="true" aria-labelledby="policies"><div id="policies"><label for="agree">${w('agree')} </label>${link('terms',w('terms'))} ${w('and')} ${link('privacy',w('privacy'))}</div></div>`;
   if(verifying){
     const c=service.current;
@@ -271,12 +291,14 @@ function form(){
     <button type="button" class="access-link" data-do="authUI:resend" disabled>${w('resend')} <span id="countdown"></span></button>`;
   }
   const submit=leave?w('confirmLeave'):creating||page==='forgot'?w('send'):title;
-  return `<main class="access"><div class="access-banner"><div class="access-wordmark"><img src="./logo.png" alt="" class="access-logo"><strong>SAAT <span>${w('user')}</span></strong></div>${picker}</div>
-  <form id="auth" method="post"><fieldset><h1>${title}</h1>
+  return `${topBar(w,verifying||reset)}<main class="access">
+  <form id="auth" method="post"><fieldset>
+  ${banner(w,title,login)}
+  ${login?`<h1>${title}</h1>`:''}
   ${success?`<p class="access-ok" role="status">${w('success')}</p>`:''}
   ${fields}<p class="access-fail" id="auth-error" role="alert"></p>
   <button type="submit" class="primary full ${leave?'access-leave':''}" ${verifying?'id="verify" disabled':''}>${submit}</button>
-  ${login?btn('authUI:create',w('create'),'secondary full')+link('trial','<svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2 L14 8 L4 14 Z" stroke="currentColor" stroke-linejoin="round" fill="none" stroke-width="1.6"/></svg>'+w('demo'),'access-demo'):
+  ${login?btn('authUI:create',w('create'),'secondary full'):
     leave?link('cancel',tr('Keep connection'),'access-demo'):link('login',w('back'),'access-demo')}
   </fieldset><p class="access-note">${icon('ShieldCheck',16)}${w('warning')}</p></form></main>`;
 }
@@ -408,7 +430,8 @@ function signedIn(user){
 async function submit(f){
   const fieldset=$('#auth fieldset');
   if(!fieldset||fieldset.disabled)return;
-  fieldset.disabled=true;$('.access-lang select').disabled=true;
+  fieldset.disabled=true;
+  document.querySelectorAll('.access-top select').forEach(el=>el.disabled=true);
   error('');
   try{
     if(page==='verify'){
@@ -445,7 +468,7 @@ async function submit(f){
     }
   }finally{
     fieldset.disabled=false;
-    if($('.access-lang select'))$('.access-lang select').disabled=false;
+    document.querySelectorAll('.access-top select').forEach(el=>el.disabled=false);
   }
 }
 return {form,mount,submit,change,action,cancel,beginLeave,verifyLeave};
