@@ -24,7 +24,7 @@ let country=Object.hasOwn(markets,requestedMarket)?requestedMarket:
   Object.hasOwn(markets,preferences.market)?preferences.market:'KH';
 let lang=languageForMarket(country,params.get('lang') ??
   (params.has('trial') || requestedMarket ? undefined : preferences[country]||'en'));
-let phone='demo', m=markets[country], s, page='', arg='', views=[], filter='All', query='', quantity=1, playing, challenge, referral=null;
+let phone='demo', m=markets[country], s, page='', arg='', views=[], filter='All', query='', quantity=1, playing, referral=null;
 const transient={};
 const key=()=> 'saat.customer.v1.'+country+'.'+phone;
 function restore(){
@@ -76,7 +76,7 @@ function activity(n=50){
 }
 function profile(){
  return `<section class="box"><div class="row"><span class="avatar big">${esc(member(phone)?.[1][0]||'S')}</span><div><h2>${esc(member(phone)?.[1]||tr('SAAT customer'))}</h2><small>${phone==='demo'?'Trial account':m.code+' ••• '+(member(phone)?.[2]||phone).slice(-3)} · ${m.name}</small></div></div>
- ${item('login','LogOut',phone==='demo'?'Sign in or create account':'Sign out','Try the Business app login flow')}
+ ${item('login','LogOut',phone==='demo'?'Sign in or create account':'Sign out','')}
  ${item('country','Globe','Country',m.name+' · '+m.unit)}${item('language','Languages','Language',languageNames[lang])}${item('area','MapPin','Demo location',city())}</section>
  <div class="box">${item('addresses','MapPinned','Address book','', '#068574')}${item('usage','ReceiptText','Machine usage','', '#1769ed')}${['devices','orders','wallet','cards','refer','saved','activity'].map(k=>item(k,mini[k][1],mini[k][0],'',mini[k][2])).join('')}</div>
  ${btn('reset','Reset demo data','secondary')}<p class="note">Customer demo · Fictional data. No live orders, payments, SMS or device commands.</p>`
@@ -176,54 +176,9 @@ function wallet(card){
  <div class="box">${item(card?'wallet':'cards',card?'Wallet':'CreditCard',card?'Wallet balance':'Card balance',money(card?s.balance:s.card))}${card?item('freeze','Snowflake',s.frozen?'Unfreeze card':'Freeze card','Card controls'):''}</div>
  ${primary('transfer','Transfer from wallet to card','Send')}${btn('activity','View activity','secondary')}`
 }
-// Authentication uses example credentials and disposable in-memory accounts.
-const accounts={KH012345678:'Saat2026',VN012345678:'Saat2026',LA012345678:'Saat2026'};
 const authPages=['login','create','forgot','verify','password'];
-let lastPhone='',sessionId=0,signupName='';
-const countryOptions=()=>Object.keys(markets).map(k=>`<option value="${k}" ${k===country?'selected':''}>${flags[k]} ${tr(markets[k].name)} (${markets[k].code})</option>`).join('');
-function auth(){
- const titles={login:'Sign in',create:'Create account',forgot:'Forgot password',verify:'Verify phone',password:'Set new password'};
- const pass=(name,text)=>`<label>${text}<span class="password"><input required name="${name}" minlength="6" maxlength="48" type="password" autocomplete="off" placeholder="At least 6 characters">${ib('show:'+name,'Eye','Show password','')}</span></label>`;
- const policy=`<div class="consent"><input id="accept" type="checkbox" required><div><label for="accept">I accept the </label>${btn('terms','Terms','link')} and ${btn('privacy','Privacy Policy','link')}.</div></div>`;
- const number=`<label>Country<select name="country">${countryOptions()}</select></label><label>Mobile number<input type="tel" name="phone" value="${esc(lastPhone)}" autocomplete="off" required pattern="[0-9]{8,11}" placeholder="012345678"></label>`;
- let fields=page==='verify'?`<p>${m.code} ${lastPhone} · Demo SMS code <b>${challenge.otp}</b></p>
- <div class="otp"><input name="otp" aria-label="Six digit code" maxlength="6" autocomplete="one-time-code" inputmode="numeric" required pattern="[0-9]{6}">${'123456'.split('').map(()=>'<span></span>').join('')}</div>
- <button class="primary" id="verify" disabled>Verify</button>${btn('resend','Resend code','secondary')}`:
- `${page!=='password'?number:''}${page==='create'?'<label>Display name<input name="display" maxlength="32" required autocomplete="off"></label>':''}${page!=='forgot'?pass('pass',page==='password'?'New password':'Password'):''}${['create','password'].includes(page)?pass('repeat','Confirm password'):''}
- ${['login','create'].includes(page)?policy:''}
- <button class="primary">${page==='login'?'Sign in':page==='password'?'Save password':'Send verification code'}</button>`;
- return `<main class="auth"><div class="between accessBar"><div class="inline logo"><img src="./logo.png" alt="">SAAT</div>${languagePicker()}</div><h1>${titles[page]}</h1>
- <small>Use fictional data. Accounts last until this page reloads.</small>${page==='login'?'<p class="notice">Sample phone <b>012345678</b> · Password <b>Saat2026</b></p>':''}
- <form id="auth" autocomplete="off">${fields}</form>
- ${page==='login'?`<div class="between">${btn('create','Create account','link')}${btn('forgot','Forgot password?','link')}</div>${btn('trial','Try demo','secondary')}`:btn('login','Back to sign in','secondary')}</main>`
-}
-function issue(purpose,password){
- const otp=String((++sessionId*6971+7123)%1000000).padStart(6,'0');
- challenge={purpose,password,otp,end:Date.now()+120000,left:3,id:country+lastPhone};
- go('verify','',true)
-}
-function sign(f){
- const id=country+lastPhone;
- if(page==='verify'){
- if(!challenge||challenge.id!==id||challenge.left<=0||Date.now()>challenge.end)return fail('Code expired. Request another code.');
- if(f.otp!==challenge.otp){challenge.left--;return fail(challenge.left?'Wrong code. '+challenge.left+' tries left.':'Request a new code.')}
- const {purpose,password}=challenge;challenge=null;
- if(purpose==='create'){accounts[id]=password;sessionMembers[country].push([lastPhone,signupName,lastPhone]);signupName='';return enter(lastPhone)}
- return go('password','',true)
- }
- if(f.repeat!==undefined&&f.pass!==f.repeat)return fail('Passwords do not match.');
- if(page==='password'){accounts[id]=f.pass;go('login','',true);return toast('Password changed. Sign in again.')}
- country=f.country;m=markets[country];lastPhone=f.phone;
- const account=country+lastPhone;
- if(page==='create'&&!f.display.trim())return fail('Enter a name.');
- if(page==='create')signupName=f.display.trim();
- if(page==='create'&&(accounts[account]||lookupMember(lastPhone)))return fail('Account exists. Sign in or recover your password.');
- if(page!=='create'&&!accounts[account])return fail('Unknown demo account. Try 012345678.');
- if(page==='login')return accounts[account]===f.pass?enter(f.phone):fail('Incorrect demo password.');
- issue(page,f.pass)
-}
 function enter(number='demo'){
- phone=number;restore();bankReview=null;bankHidden=false;views=[];challenge=null;lastPhone='';
+ phone=number;restore();bankReview=null;bankHidden=false;views=[];access.cancel();
  go('home','',true);
  if(referral){
   const {product,code}=referral;
@@ -274,7 +229,7 @@ function render(){
   playing=null
  }
  if(page==='scan')return mountScan();
- if(authPages.includes(page)){app.innerHTML=auth();localize(app);$('main').scrollTop=previousScroll;return}
+ if(authPages.includes(page)){app.innerHTML=access.form();access.mount();$('main').scrollTop=previousScroll;return}
  const title={addresses:'Address book',access:'Share device',nfc:'NFC card',ledger:arg?'Card transactions':'Wallet transactions',receive:'My KHQR',usage:'Machine usage',apps:'All mini apps',nearby:'Nearby vending',station:'Machine details',devices:'My devices',device:s.devices.find(d=>d.id===arg)?.name,profile:'Profile',market:'SAAT Market',cart:'My cart',product:'Product details',order:'Order details',checkout:'Checkout',payment:'Payment'}[page]||mini[page]?.[0]||'SAAT';
  const body=content();
  app.innerHTML=header()+`<main class="${page==='home'?'wide':''}">${page!=='home'?`<div class="pageTitle">${ib('back','ChevronLeft','Back')}<h1 ${page==='device'&&s.devices.find(d=>d.id===arg)?.custom?'data-raw':''}>${esc(title)}</h1>${['market','product'].includes(page)?cartBtn():''}</div>`:''}${body}</main>${nav()}`
@@ -304,7 +259,7 @@ function changeQty(i,amount){
 }
 function action(a,id){
  const d=s.devices.find(d=>d.id===id);
- if(a!=='show'&&dlg.open)dlg.close();
+ if(dlg.open)dlg.close();
  if((a==='shopPlace'||a==='checkout')&&$('#refInput')?.value?.trim())return refApply($('#refInput').value);
  if(a.startsWith('ref')&&a!=='refer')return refAction(a,id);
  if(a.startsWith('shop'))return shopAction(a,id);
@@ -315,12 +270,8 @@ function action(a,id){
  switch(a){
  case 'close':return;
  case 'back':return back();
- case 'login':if(playing){clearInterval(playing.timer);playing=null}views=[];challenge=null;phone='demo';return go('login','',true);
- case 'trial':return enter();
- case 'terms':return sheet('Demo terms','<p>This preview is for testing. All orders, messages, device readings and payments are simulated. Use only fictional information.</p>');
- case 'privacy':return sheet('Demo privacy','<p>Demo changes are stored in this browser. Passwords are held in memory only for this session. Use the reset option in Profile to restore sample data. No real location is requested.</p>');
- case 'show':{let el=document.querySelector('[name="'+id+'"]');el.type=el.type==='password'?'text':'password';el.nextElementSibling.innerHTML=icon(el.type==='text'?'EyeOff':'Eye');return}
- case 'resend':return issue(challenge.purpose,challenge.password);
+ case 'login':if(playing){clearInterval(playing.timer);playing=null}views=[];access.cancel();phone='demo';return go('login','',true);
+ case 'authUI':return access.action(id);
  case 'country':return sheet('Country',Object.entries(markets).map(([k,v])=>
    btn('switch:'+k,`<span class="flag">${flags[k]}</span><span class="grow"><b>${v.name}</b><small>${k} · ${v.code} · ${languageNames[localLanguage[k]]} / English</small></span>${country===k?icon('Check'):''}`,'row')).join(''));
  case 'language':return sheet('Language',languagesForMarket(country).map(l=>
@@ -328,8 +279,10 @@ function action(a,id){
  case 'choose':return setLanguage(id);
  case 'switch':
    if(country===id)return;
-   country=id;lang=languageForMarket(country,loadPrefs()[country]??preferences[country]);
-   referral=null;persistLocale();return enter(phone);
+   country=id;m=markets[id];lang=languageForMarket(country,loadPrefs()[country]??preferences[country]);
+   referral=null;persistLocale();
+   if(!demoMembers[country].some(row=>row[0]===phone))return action('login');
+   return enter(phone);
  case 'area':return sheet('Sample location',m.areas.map((v,i)=>item('zone:'+i,'MapPin',v,m.city,'#076ae4',i===s.area?icon('Check'):'')).join(''));
  case 'zone':s.area=+id;save();return render();
  case 'reset':return sheet('Reset this demo?','<p>Restore the original devices, orders and balances for this account.</p>'+primary('resetNow','Reset demo'));
@@ -388,7 +341,7 @@ document.addEventListener('change',e=>{
  }
  if(el.name==='country'&&Object.hasOwn(markets,el.value)){
    country=el.value;m=markets[country];lang=languageForMarket(country,lang);
-   lastPhone='';challenge=null;referral=null;
+   access.cancel();referral=null;
    persistLocale();render();
  }
 });
@@ -396,16 +349,10 @@ document.addEventListener('click',e=>{
  const b=e.target.closest('[data-do]');
  if(b){e.preventDefault();action(...b.dataset.do.split(':'))}
 });
-document.addEventListener('pointerdown',e=>{
- if(e.target.name!=='otp')return;
- const el=e.target;
- const place=Math.max(0,Math.floor(6*(e.clientX-el.getBoundingClientRect().left)/el.offsetWidth));
- e.preventDefault();el.focus();el.setSelectionRange(place,place+1)
-});
 document.addEventListener('input',e=>{
  const el=e.target;
  if(el.id==='search'){query=el.value;$('#results').innerHTML=results();localize($('#results'))}
- if(el.name==='otp'){const clean=el.value.replace(/[^0-9]/g,'').slice(0,6);if(clean!==el.value)el.value=clean;document.querySelectorAll('.otp span').forEach((x,i)=>x.textContent=el.value[i]||'');$('#verify').disabled=el.value.length!==6}
+ if(el.closest('#auth'))access.change(el);
 });
 document.addEventListener('submit',e=>{
  e.preventDefault();const f=Object.fromEntries(new FormData(e.target));
@@ -416,7 +363,7 @@ document.addEventListener('submit',e=>{
    save();render();$('main').scrollTop=0;return toast('Card details saved');
  }
  case 'awForm':if(country==='KH')return bankForm(e.target,f);return;
- case 'auth':return sign(f);
+ case 'auth':return access.submit(f);
  case 'vend':return completeUsage(e.target,Number(f.units));
  case 'pair':case 'iotKey':case 'iotSearch':case 'iotInvite':return iotForm(e.target,f);
  case 'rename':{
@@ -438,6 +385,7 @@ if(/^[A-Z0-9]{1,12}$/i.test(params.get('ref')||'')){
  const i=Number(params.get('product'));
  referral={product:params.has('product')&&goods[i]?i:null,code:params.get('ref')};
 }
-if(params.has('login'))go('login');
+const demoRoutes=['network','scan','usage','cards','wallet','receive','devices','addresses','market','orders','refer'];
+if(params.has('login')||(!params.has('trial')&&!demoRoutes.includes(initialPage)&&!referral))go('login');
 else if(initialPage==='network'&&!referral)refAction('refVisit','E');
 else {enter();if(location.hash==='#/scan')scan();else if(['usage','cards','wallet','receive','devices','addresses','market','orders','refer'].includes(initialPage))go(initialPage)}

@@ -101,12 +101,8 @@ function refApply(code){
  save();render();
 }
 function refResetConnection(){
- const b=refBook(),me=refMe();
- // Profile reset must not undo another member's disconnect or restore
- // a former team by re-seeding the shared demo.
- if(b.parents[me]&&b.parents[me]!==refSeed().parents[me])refUnlink(b,me);
- b.revisions[me]=(b.revisions[me]||0)+1;
- refStore(b);refClear();
+ // Resetting the demo clears a draft coupon, never an active connection.
+ refClear();
 }
 function refDetachTeam(b,me,at){
  const direct=refChildren(b,me);
@@ -125,12 +121,11 @@ function refUnlink(b,me){
  b.revisions[me]=(b.revisions[me]||0)+1;
  b.exits[me]={at,was,count:direct.length,serial:(b.exits[me]?.serial||0)+1};
 }
-function refDisconnect(expected){
+function refDisconnect(otp){
  const b=refBook(),me=refMe();
- if(!b.parents[me])return render();
- if(expected&&expected!==refImpactKey(b,me))return refReview();
+ if(!access.verifyLeave(otp,b,me))return;
  refUnlink(b,me);
- refStore(b);refClear();save();render();toast('Disconnected');
+ refStore(b);refClear();save();go('refer','',true);toast('Disconnected');
 }
 function refRequote(o,b){
  const r=o.reward,me=refMe();
@@ -296,7 +291,7 @@ function refAction(a,id){
   case 'refExample':return refApply(refCode(id));
   case 'refRemove':refClear();save();return render();
   case 'refDisconnect':return refReview();
-  case 'refLeave':return refDisconnect(id);
+  case 'refLeave':return access.beginLeave(id);
  }
 }
 
@@ -449,7 +444,7 @@ No matching members|រកមិនឃើញសមាជិក|Không tìm thấ
 
 function refImpactKey(b,me){
  const direct=refChildren(b,me);
- return [me,b.parents[me],b.revisions[me]||0,...direct.flatMap(id=>[id,refChildren(b,id).length])].join('.');
+ return [me,b.parents[me],b.revisions[me]||0,...direct.flatMap(id=>[id,b.revisions[id]||0,refChildren(b,id).length,...refChildren(b,id)])].join('.');
 }
 function refReview(){
  const b=refBook(),me=refMe(),parent=b.parents[me];
