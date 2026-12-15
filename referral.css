@@ -94,3 +94,14 @@
 .refPanel [hidden]{display:none}
 .refNoMatch{font-size:.87rem;text-align:center;padding:10px}
 .refLocked{display:flex;align-items:center;gap:9px;margin-top:14px;padding:12px;border-radius:12px;background:#08399665;color:white;font-size:.89rem;font-weight:550}
+.rfImpact,.rfLost,.rfNotice{background:#fff8ec;color:#78430e;border:1px solid #f4dfbb;padding:14px 15px;border-radius:16px;text-align:left;font-size:.91rem}
+.rfImpact>div,.rfNotice{display:flex;align-items:center;gap:11px}
+.rfImpact>div{padding:12px 0;border-top:1px solid #efdfc8}
+.rfImpact strong{display:grid;place-items:center;min-width:42px;min-height:42px;background:white;border-radius:12px;font-size:1.12rem}
+.rfImpact small,.rfLost small,.rfNotice small{color:#805732;font-size:.81rem}
+.rfImpact p,.rfLost p{font-size:.9rem;color:#5c3c1b;margin:8px 0 11px;line-height:1.45}
+.rfConfirm{width:100%;font-weight:600;color:#b4273d;min-height:48px;margin-top:6px}
+.rfLost{margin:14px 0;padding-top:8px}
+.rfLost .link{min-height:38px}
+.rfNotice{width:100%;margin:0 0 14px}
+.rfExit{margin:8px 0 2px}

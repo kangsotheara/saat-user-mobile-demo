@@ -17,7 +17,7 @@ const shopOrder=()=>s.orders.find(o=>o.id===arg);
 function shopInit(){
  if(!s.addresses){
   const street={KH:'12, Street 310',VN:'12 Đường Lê Lợi',LA:'12 ຖະໜົນເຊດຖາທິລາດ'}[country];
-  s.addresses=phone==='demo'?[{id:'a1',name:tr('My home'),street:street+', '+m.areas[0]+', '+m.city,pin:[...m.center]}]:[];
+  s.addresses=['demo','demo4','demo5','demo6'].includes(phone)?[{id:'a1',name:tr('My home'),street:street+', '+m.areas[0]+', '+m.city,pin:[...m.center]}]:[];
   s.nextAddress=2;
  }
  for(const o of s.orders){
@@ -232,6 +232,7 @@ function shopDetails(o){
 }
 function shopView(){
  shopInit();
+ if(['payment','order','orders'].includes(page))refRefreshOrders();
  switch(page){
   case 'market':return shopToolbar()+refMarket()+search('Search SAAT Market',['All','Devices','Household','Food']);
   case 'addresses':return shopBook();
@@ -240,7 +241,8 @@ function shopView(){
   case 'order':case 'payment':{
    const o=shopOrder();
    if(!o)return empty('No orders yet.','orders','View orders');
-   return page==='payment'&&o.step===0?shopPayment(o):shopDetails(o);
+   const warning=o.step===0&&o.couponUpdated?'<div class="rfNotice">Your connection changed. Review the updated total before paying.</div>':'';
+   return warning+(page==='payment'&&o.step===0?shopPayment(o):shopDetails(o));
   }
  }
 }

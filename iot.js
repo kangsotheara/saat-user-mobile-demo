@@ -4,9 +4,9 @@ const samplePlugQR='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAALkAAAC5CAYAAA
 // Only fictional identifiers. The demo validates device keys locally.
 const keyDevices={SAATBIKE:['GPS-2003','gps'],SAATLOCK:['SL-4921','lock'],SAATPURE:['WF-7216','filter'],SAATPLUG:['SP-4826','plug']};
 const demoMembers={
- KH:[['demo','Dara','010100001'],['012345678','Sokha','012345678'],['demo2','Sreymom','098765432'],['demo3','Vanna','077123456'],['demo4','Sophea','010100005']],
- VN:[['demo','Dara','0901000001'],['012345678','Minh','012345678'],['demo2','Linh','0901000002'],['demo3','An','0901000003'],['demo4','Hương','0901000005']],
- LA:[['demo','Dara','02055550001'],['012345678','Kham','012345678'],['demo2','Noy','02055550002'],['demo3','Mali','02055550003'],['demo4','Kanya','02055550005']]
+ KH:[['demo','Dara','010100001'],['012345678','Sokha','012345678'],['demo2','Sreymom','098765432'],['demo3','Vanna','077123456'],['demo4','Sophea','010100005'],['demo5','Lim Soklin','010100006'],['demo6','Keo Soklin','010100007']],
+ VN:[['demo','Dara','0901000001'],['012345678','Minh','012345678'],['demo2','Linh','0901000002'],['demo3','An','0901000003'],['demo4','Hương','0901000005'],['demo5','Nguyễn Bảo','0901000006'],['demo6','Võ Bảo','0901000007']],
+ LA:[['demo','Dara','02055550001'],['012345678','Kham','012345678'],['demo2','Noy','02055550002'],['demo3','Mali','02055550003'],['demo4','Kanya','02055550005'],['demo5','Nida Phomma','02055550006'],['demo6','Nida Phanouvong','02055550007']]
 };
 const sessionMembers={KH:[],VN:[],LA:[]},deviceBooks={};
 let inventory=[],pairCandidate=null,inviteCandidate=null;

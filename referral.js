@@ -1,19 +1,32 @@
 'use strict';
 // The shared demo book stores opaque member keys, never phone numbers,
 // addresses or login details. Each country has an independent network.
-const refSamples={A:'demo',B:'demo2',C:'demo3',D:'012345678',E:'demo4'};
+const refSamples={A:'demo',B:'demo2',C:'demo3',D:'012345678',E:'demo4',F:'demo5',G:'demo6'};
 const refMemory={},refGuests={};
 const refStorage=()=> 'saat.market.referral.v1.'+country;
-const refSeed=()=>({parents:{B:'C',E:'D'},revisions:{},sales:[]});
+// Version 2 moves sample branches into the same editable parent map as
+// checkouts. Seed once, never recreate a deleted relationship on reload.
+function refUpgrade(b){
+ if(b.version===2)return b;
+ if(!b.parents.E&&!Object.hasOwn(b.revisions,'E'))b.parents.E='D';
+ for(const [parent,children] of Object.entries(refDemo().branches)){
+  for(const child of children)b.parents[child]=parent;
+ }
+ b.detached={};b.exits={};b.version=2;
+ // Apply the same rule to a voluntary disconnect saved by the older demo.
+ for(const id of Object.keys(b.revisions)){
+  if(!b.parents[id]&&refChildren(b,id).length)refDetachTeam(b,id,null);
+ }
+ return b;
+}
+const refSeed=()=>refUpgrade({parents:{B:'C',E:'D'},revisions:{},sales:[]});
 const refUid=()=>crypto.randomUUID().replaceAll('-','').toUpperCase();
 function refBook(){
  const key=refStorage();
  try{
   const saved=JSON.parse(localStorage.getItem(key));
   if(saved?.parents&&saved.revisions&&Array.isArray(saved.sales)){
-   // Add only the new sample account to pre-network demos.
-   if(!saved.parents.E&&!Object.hasOwn(saved.revisions,'E'))saved.parents.E='D';
-   return saved;
+   return refUpgrade(saved);
   }
  }catch{}
  return refMemory[key]||refSeed();
@@ -30,14 +43,14 @@ function refMe(){
  if(!refGuests[id])refGuests[id]='X'+refUid().slice(0,8);
  return refGuests[id];
 }
-// A valid coupon requires an active upstream connection. An existing
-// buyer retains the discount until they leave their own connection.
+// A member detached by someone else keeps their team and their own
+// coupon. Only a live parent link grants an automatic buyer discount.
 function refCode(id,b=refBook()){
- if(!id||!Object.hasOwn(b.parents,id)||!b.parents[id])return '';
+ if(!id||(!b.parents[id]&&!b.detached[id]))return '';
  return Object.hasOwn(refSamples,id)?'SAAT'+id+'5':id;
 }
 function refName(id){
- if(id?.startsWith('F')&&refDemo().names[id])return refDemo().names[id];
+ if((id?.startsWith('F')||id==='G')&&refDemo().names[id])return refDemo().names[id];
  const guest=Object.entries(refGuests).find(([,v])=>v===id)?.[0];
  return member(refSamples[id]||guest?.split('.').at(-1))?.[1]||tr('SAAT customer');
 }
@@ -60,13 +73,13 @@ function refProblem(b,me,parent){
  return '';
 }
 const refAmount=(n,rate)=>Math.round(n*rate/100);
-function refTerms(subtotal,b=refBook()){
+function refTerms(subtotal,b=refBook(),useDraft=true){
  const me=refMe(),linked=b.parents[me],proposal=s.coupon||referral?.code;
- const validDraft=(s.couponRevision??0)===(b.revisions[me]||0);
+ const validDraft=useDraft&&(s.couponRevision??0)===(b.revisions[me]||0);
  const parent=linked||(validDraft&&refLookup(proposal,b));
  if(!parent||refProblem(b,me,parent))return {discount:0,ref:'',reward:null};
  return {discount:refAmount(subtotal,5),ref:refCode(parent,b),
-  reward:{buyer:me,direct:parent,second:b.parents[parent]||'',revision:b.revisions[me]||0,auto:!!linked}};
+  reward:{buyer:me,direct:parent,issuerExit:b.exits[parent]?.serial||0,second:b.parents[parent]||'',revision:b.revisions[me]||0,auto:!!linked}};
 }
 function refClear(){
  delete s.coupon;delete s.couponRevision;referral=null;refCleanLink();
@@ -89,20 +102,53 @@ function refApply(code){
 }
 function refResetConnection(){
  const b=refBook(),me=refMe();
- delete b.parents[me];
- const initial=refSeed().parents[me];
- if(initial){
-  let p=initial;while(p&&p!==me)p=b.parents[p];
-  if(!p)b.parents[me]=initial;
- }
+ // Profile reset must not undo another member's disconnect or restore
+ // a former team by re-seeding the shared demo.
+ if(b.parents[me]&&b.parents[me]!==refSeed().parents[me])refUnlink(b,me);
  b.revisions[me]=(b.revisions[me]||0)+1;
  refStore(b);refClear();
 }
-function refDisconnect(){
+function refDetachTeam(b,me,at){
+ const direct=refChildren(b,me);
+ for(const id of direct){
+  delete b.parents[id];
+  b.revisions[id]=(b.revisions[id]||0)+1;
+  b.detached[id]={by:me,at,read:false};
+ }
+ return direct;
+}
+function refUnlink(b,me){
+ const was=b.parents[me];
+ if(!was)return;
+ const at=new Date().toISOString(),direct=refDetachTeam(b,me,at);
+ delete b.parents[me];delete b.detached[me];
+ b.revisions[me]=(b.revisions[me]||0)+1;
+ b.exits[me]={at,was,count:direct.length,serial:(b.exits[me]?.serial||0)+1};
+}
+function refDisconnect(expected){
  const b=refBook(),me=refMe();
- if(!b.parents[me])return;
- delete b.parents[me];b.revisions[me]=(b.revisions[me]||0)+1;
+ if(!b.parents[me])return render();
+ if(expected&&expected!==refImpactKey(b,me))return refReview();
+ refUnlink(b,me);
  refStore(b);refClear();save();render();toast('Disconnected');
+}
+function refRequote(o,b){
+ const r=o.reward,me=refMe();
+ if(o.step!==0||!r||r.buyer!==me||b.sales.some(x=>x.id===o.rewardId))return false;
+ const changed=(b.revisions[me]||0)!==r.revision||
+  (b.parents[me]&&b.parents[me]!==r.direct)||
+  (r.issuerExit??0)!==(b.exits[r.direct]?.serial||0)||refProblem(b,me,r.direct);
+ if(!changed)return false;
+ // An old payment must not claim an unrelated coupon from the current cart.
+ Object.assign(o,refTerms(o.subtotal,b,false),{couponUpdated:true});
+ return true;
+}
+function refRefreshOrders(){
+ if(!s.orders.some(o=>o.step===0&&o.reward))return;
+ const b=refBook();
+ let changed=false;
+ for(const o of s.orders)if(refRequote(o,b))changed=true;
+ if(changed)save();
 }
 // Bind on the first successful payment. Unpaid orders must never silently
 // reconnect a member who disconnected or switched to a different referrer.
@@ -116,16 +162,16 @@ function refPayment(o){
   if(!sale.paid){sale.paid=true;sale.at=new Date().toISOString();refStore(b)}
   return true;
  }
- if((b.revisions[me]||0)!==r.revision||(b.parents[me]&&b.parents[me]!==r.direct)||refProblem(b,me,r.direct)){
-  refClear();Object.assign(o,refTerms(o.subtotal,b));save();render();
+ if(refRequote(o,b)){
+  save();render();
   sheet('Coupon updated','<p>Your connection changed. Review the updated total before paying.</p><h2>'+shopTotal(o)+'</h2>'+primary('close','Review order'));
   return false;
  }
- b.parents[me]=r.direct;
+ b.parents[me]=r.direct;delete b.detached[me];
  r.second=b.parents[r.direct]||'';
  b.sales.unshift({id:o.rewardId,order:o.id,buyer:me,direct:r.direct,second:r.second,subtotal:o.subtotal,
   currency:o.currency,paid:true,at:new Date().toISOString()});
- refStore(b);refClear();
+ refStore(b);
  return true;
 }
 function refSuspend(o){
@@ -134,15 +180,14 @@ function refSuspend(o){
  if(sale){sale.paid=false;refStore(b)}
 }
 function refLedger(b,me){
- const sales=me==='E'?[...b.sales,...refDemo().sales].sort((x,y)=>y.at.localeCompare(x.at)):b.sales;
+ const sales=(me==='E'||me==='F')?[...b.sales,...refDemo().sales].sort((x,y)=>y.at.localeCompare(x.at)):b.sales;
  return sales.filter(x=>x.paid&&(x.direct===me||x.second===me)).map(x=>{
   const rate=x.direct===me?10:5;
   return {...x,rate,amount:refAmount(x.subtotal,rate)};
  });
 }
 function refChildren(b,id){
- const children=Object.keys(b.parents).filter(k=>b.parents[k]===id);
- return children.concat(refDemo().branches[id]||[]);
+ return Object.keys(b.parents).filter(k=>b.parents[k]===id);
 }
 function refFormat(id){
  return `<span data-raw>${refSamples[id]?id+' · ':''}${esc(refName(id))}</span>`;
@@ -159,12 +204,12 @@ function refSwitch(){
  sheet('Switch demo user',Object.entries(refSamples).map(([id,num])=>{
   const p=b.parents[id];
   return btn('refVisit:'+id,refAvatar(id)+`<span class="grow"><b data-raw>${esc(refName(id))}</b>
-   <small>${id==='E'?tr('Sample network'):p?tr('Connected to')+' '+refFormat(p):tr('Not connected')}</small></span><span class="refKey">${refCode(id,b)}</span>${me===id?icon('Check',17):''}`,'row');
+   <small>${b.detached[id]?tr('No referrer'):id==='E'&&p?tr('Sample network'):p?tr('Connected to')+' '+refFormat(p):tr('Not connected')}</small></span><span class="refKey">${refCode(id,b)}</span>${me===id?icon('Check',17):''}`,'row');
  }).join(''));
 }
 function refMarket(){
- const b=refBook(),p=b.parents[refMe()],pending=refTerms(0,b).ref;
- return btn('refer',tile('Ticket','#1367cc',21)+`<span class="grow"><b>Refer & earn</b><small>${p?tr('Automatic discount')+' · 5% · '+refFormat(p):pending?tr('Coupon applied')+' · '+pending:tr('Use a coupon at checkout to connect.')}</small></span>${icon('ChevronRight',17)}`,'refMarket');
+ const b=refBook(),me=refMe(),p=b.parents[me],pending=refTerms(0,b).ref;
+ return btn('refer',tile('Ticket','#1367cc',21)+`<span class="grow"><b>Refer & earn</b><small>${p?tr('Automatic discount')+' · 5% · '+refFormat(p):pending?tr('Coupon applied')+' · '+pending:b.detached[me]?tr('5% discount paused. Your team and coupon stay active.'):tr('Use a coupon at checkout to connect.')}</small></span>${icon('ChevronRight',17)}`,'refMarket');
 }
 function refCoupon(q){
  const r=q.reward;
@@ -175,18 +220,19 @@ function refCoupon(q){
  const b=refBook(),me=refMe();
  const suggested=Object.keys(refSamples).find(id=>!refProblem(b,me,id));
  const hint=suggested?btn('refExample:'+suggested,tr('Try coupon')+' '+refCode(suggested,b),'link'):'';
- return `<form id="refCoupon" class="refCoupon"><div class="shopLine"><label for="refInput">${icon('Ticket',19)}Coupon code</label>${hint}</div>
+ return (b.detached[me]?refNotice():'')+`<form id="refCoupon" class="refCoupon"><div class="shopLine"><label for="refInput">${icon('Ticket',19)}Coupon code</label>${hint}</div>
  <div class="refInput"><input id="refInput" name="coupon" placeholder="Enter coupon" autocomplete="off" autocapitalize="characters" maxlength="16" required>
  <button type="submit">Apply</button></div><small>Save 5% on goods and connect after payment.</small></form>`;
 }
 function refTree(b,me,list=refLedger(b,me)){
- if(me==='E')return refLargeTree(b,me,list);
+ if(me==='E'&&refChildren(b,me).length)return refLargeTree(b,me,list);
  const direct=refChildren(b,me);
  const count=direct.reduce((n,p)=>n+refChildren(b,p).length,0);
  const row=(id,rate)=>`<div class="refMember">${refAvatar(id)}<span class="grow"><b data-raw>${esc(refName(id))}</b><small>${rate===10?'Direct':'Second level'}</small></span><strong>${rate}%</strong></div>`;
  return `<div class="refStats"><span>${direct.length} · ${tr('Direct')}</span><span>${count} · ${tr('Second level')}</span></div>`+
  (direct.length?direct.map(p=>`<div class="refBranch">${row(p,10)}${refChildren(b,p).map(k=>`<div class="refChild">${row(k,5)}</div>`).join('')}</div>`).join(''):
- btn('refVisit:E',icon('UsersRound',22)+`<span class="grow"><b>View sample network</b><small>10 ${tr('Direct')} · 50 ${tr('Second level')}</small></span>`+icon('ChevronRight',17),'refExample'));
+ me==='E'?'<div class="refEmpty"><small>No active referrals</small></div>':
+ btn('refVisit:E',icon('UsersRound',22)+`<span class="grow"><b>View sample network</b><small>${refChildren(b,'E').length} ${tr('Direct')} · ${refChildren(b,'E').reduce((n,h)=>n+refChildren(b,h).length,0)} ${tr('Second level')}</small></span>`+icon('ChevronRight',17),'refExample'));
 }
 function refEarnings(list){
  if(!list.length)return '<div class="refEmpty">'+icon('ReceiptText',26)+'<small>Rewards appear after payment.</small></div>';
@@ -199,18 +245,17 @@ function referrals(){
  const b=refBook(),me=refMe(),p=b.parents[me],list=refLedger(b,me);
  const balances={[shopCurrency()]:0};
  for(const row of list)balances[row.currency]=(balances[row.currency]||0)+row.amount;
- const tab=arg==='earnings';
+ const tab=arg==='earnings',eligible=!!refCode(me,b);
+ if(b.detached[me]&&!b.detached[me].read){b.detached[me].read=true;refStore(b)}
  return refAccountButton()+`<section class="refHero"><div class="shopLine"><span>Referral balance</span>${ib('refRules','CircleHelp','How it works','refHelp')}</div>
  ${Object.entries(balances).sort((a,b)=>(!a[1])-(!b[1])).map(([c,n],i)=>`<div class="${i?'refOther':'refAmount'}">${shopMoney(n,c)}</div>`).join('')}
  <div class="refSplit"><span>${tr('Direct')} <b>10%</b></span><span>${tr('Second level')} <b>5%</b></span></div>
- ${p?`<div class="refTicket"><div class="grow"><small>Your coupon</small><b data-raw>${refCode(me,b)}</b></div>
+ ${eligible?`<div class="refTicket"><div class="grow"><small>Your coupon</small><b data-raw>${refCode(me,b)}</b></div>
  ${ib('refCopy','Copy','Copy coupon','refCopy')}${btn('refShare',icon('Share2',17)+'Share','refShare')}</div>`:`<div class="refLocked">${icon('LockKeyhole',19)}<span>Connect to unlock your own coupon.</span></div>`}</section>
- <div class="refConnection"><div class="shopLine">${p?refAvatar(p):tile('Link2','#61748f',21)}
- <div class="grow"><b>${p?tr('Connected to')+' '+refFormat(p):tr('Not connected')}</b><small>${p?tr('Automatic discount')+' · 5%':tr('Use a coupon at checkout to connect.')}</small></div>
- ${p?btn('refDisconnect','Disconnect','refLeave'):btn('market','Market','link')}</div></div>
+ ${refConnection(b,me)}
  <section class="box refPanel"><div class="refTabs">${btn('refTab:network','My network',tab?'':'on')}${btn('refTab:earnings','Earnings',tab?'on':'')}</div>${tab?refEarnings(list):refTree(b,me,list)}</section>
  ${primary('refTry',count()?'Checkout':'Try checkout · Water filter','ShoppingCart')}
- ${p?btn('refProducts','Refer a product','secondary'):''}
+ ${eligible?btn('refProducts','Refer a product','secondary'):''}
  <p class="note">Demo rewards stay in this browser. No cash payout.</p>`;
 }
 function refRules(){
@@ -250,8 +295,8 @@ function refAction(a,id){
   case 'refTry':if(!count()){s.cart[0]=1;save()}return go('checkout');
   case 'refExample':return refApply(refCode(id));
   case 'refRemove':refClear();save();return render();
-  case 'refDisconnect':return sheet('Disconnect?', '<p>Automatic discounts will stop. Use another coupon at checkout to reconnect. Past rewards stay unchanged.</p>'+primary('refLeave','Disconnect')+btn('close','Cancel','secondary'));
-  case 'refLeave':return refDisconnect();
+  case 'refDisconnect':return refReview();
+  case 'refLeave':return refDisconnect(id);
  }
 }
 
@@ -259,8 +304,8 @@ function refAction(a,id){
 // Repaint the network if another demo tab pays or disconnects.
 window.addEventListener('storage',event=>{
  if(event.key!==refStorage())return;
- if(dlg.open&&dlg.querySelector('#refUrl,[data-do="refCopy"],[data-do="refVisit:A"],[data-do^="share:"]'))dlg.close();
- if(!dlg.open&&['refer','market','product','cart','checkout'].includes(page))render();
+ if(dlg.open&&dlg.querySelector('[data-do^="refLeave:"],#refUrl,[data-do="refCopy"],[data-do="refVisit:A"],[data-do^="share:"]'))dlg.close();
+ if(!dlg.open&&['home','activity','refer','market','product','cart','checkout','payment','order'].includes(page))render();
 });
 
 for(const row of `Coupon not found|រកមិនឃើញគូប៉ុង|Không tìm thấy mã|ບໍ່ພົບຄູປອງ
@@ -326,7 +371,7 @@ function refDemo(){
  const names={},sales=[],branches={E:[]};
  let index=0;
  function addMember(parent,branch){
-  const i=index++,id='F'+i,pair=i*17%60;
+  const i=index++,id=i===0?'F':i===10?'G':'F'+i,pair=i*17%60;
   const first=given[pair%10],last=family[Math.floor(pair/10)];
   names[id]=country==='LA'?first+' '+last:last+' '+first;
   (branches[parent]??=[]).push(id);
@@ -399,5 +444,67 @@ Sample network|បណ្ដាញគំរូ|Mạng lưới mẫu|ເຄືອ�
 Branch earnings|ចំណូលតាមក្រុម|Thu nhập theo nhóm|ລາຍຮັບຕໍ່ກຸ່ມ
 Search members|ស្វែងរកសមាជិក|Tìm thành viên|ຄົ້ນຫາສະມາຊິກ
 No matching members|រកមិនឃើញសមាជិក|Không tìm thấy thành viên|ບໍ່ພົບສະມາຊິກ`.split('\n')){
+ const [key,km,vi,lo]=line.split('|');translations.set(key,{km,vi,lo});
+}
+
+function refImpactKey(b,me){
+ const direct=refChildren(b,me);
+ return [me,b.parents[me],b.revisions[me]||0,...direct.flatMap(id=>[id,refChildren(b,id).length])].join('.');
+}
+function refReview(){
+ const b=refBook(),me=refMe(),parent=b.parents[me];
+ if(!parent)return render();
+ const direct=refChildren(b,me),second=direct.reduce((n,id)=>n+refChildren(b,id).length,0);
+ sheet('Manage connection',`<div class="refMember">${refAvatar(parent)}<span class="grow"><small>Connected to</small><b>${refFormat(parent)}</b></span></div>
+ <div class="rfImpact"><b>What happens if you disconnect?</b>
+ <p>Your 5% discount and coupon stop. You stop earning from this network.</p>
+ ${direct.length?`<div><strong>${direct.length}</strong><span><b>Direct referrals</b><small>They lose their automatic discount but keep their teams, coupons and earnings.</small></span></div>
+ <div><strong>${second}</strong><span><b>Second level</b><small>Their connections and discounts stay active.</small></span></div>`:''}
+ <small>Past rewards stay unchanged. Reconnecting will not restore removed links.</small></div>
+ ${primary('close','Keep connection')}${btn('refLeave:'+refImpactKey(b,me),'Disconnect','rfConfirm')}`);
+}
+function refConnection(b,me){
+ const p=b.parents[me],lost=b.detached[me],exit=b.exits[me];
+ if(p)return `<div class="refConnection"><div class="shopLine">${refAvatar(p)}
+ <div class="grow"><b>${tr('Connected to')} ${refFormat(p)}</b><small>${tr('Automatic discount')} · 5%</small></div>
+ ${btn('refDisconnect','Manage','link')}</div></div>`;
+ if(lost)return `<section class="rfLost"><div class="shopLine">${icon('Info',20)}<b class="grow">No referrer</b>${btn('refTry','Reconnect','link')}</div>
+ <small>${refFormat(lost.by)} · ${tr('Connection ended')}${lost.at?' · '+shopDate(lost.at):''}</small>
+ <p>Your automatic 5% discount is paused. You can still share your coupon and earn from your team.</p>
+ <small>Use a new coupon at checkout. Your team stays with you under the new referrer.</small></section>`;
+ return `<div class="refConnection"><div class="shopLine">${tile('Link2','#61748f',21)}
+ <div class="grow"><b>Not connected</b><small>Use a coupon at checkout to connect.</small></div>${btn('market','Market','link')}</div>
+ ${exit?.count?`<small class="rfExit">${tr('Direct links removed')} · ${exit.count} · ${tr('Past rewards kept')}</small>`:''}
+ ${me==='E'&&b.detached.F?.by==='E'?btn('refVisit:F',icon('UsersRound',17)+tr('Preview affected member')+' · F'+icon('ChevronRight',16),'secondary'):''}</div>`;
+}
+function refUnread(){
+ const notice=refBook().detached[refMe()];
+ return !!notice&&!notice.read;
+}
+function refNotice(markRead=false){
+ const b=refBook(),me=refMe(),notice=b.detached[me];
+ if(!notice)return '';
+ if(markRead&&!notice.read){notice.read=true;refStore(b)}
+ return btn('refer',icon('Info',20)+`<span class="grow"><b>No referrer</b><small>5% discount paused. Your team and coupon stay active.</small></span>`+icon('ChevronRight',16),'rfNotice');
+}
+
+for(const line of `Manage connection|គ្រប់គ្រងការភ្ជាប់|Quản lý liên kết|ຈັດການການເຊື່ອມຕໍ່
+What happens if you disconnect?|តើមានអ្វីកើតឡើងបើអ្នកផ្ដាច់ការភ្ជាប់?|Điều gì xảy ra khi ngắt kết nối?|ຖ້າຕັດການເຊື່ອມຕໍ່ຈະເກີດຫຍັງຂຶ້ນ?
+Your 5% discount and coupon stop. You stop earning from this network.|អ្នកបាត់បង់ការបញ្ចុះតម្លៃ 5% និងគូប៉ុង ហើយឈប់ទទួលកម្រៃពីបណ្ដាញនេះ។|Bạn mất ưu đãi 5% và mã giới thiệu, đồng thời ngừng nhận thưởng từ mạng lưới này.|ສ່ວນຫຼຸດ 5% ແລະ ຄູປອງຂອງທ່ານຈະຢຸດ. ທ່ານຈະບໍ່ໄດ້ລາງວັນຈາກເຄືອຂ່າຍນີ້ອີກ.
+Direct referrals|អ្នកដែលអ្នកបានណែនាំផ្ទាល់|Người được giới thiệu trực tiếp|ຜູ້ທີ່ທ່ານແນະນຳໂດຍກົງ
+They lose their automatic discount but keep their teams, coupons and earnings.|ពួកគេលែងទទួលការបញ្ចុះតម្លៃស្វ័យប្រវត្តិ តែនៅរក្សាក្រុម គូប៉ុង និងចំណូល។|Họ mất ưu đãi tự động nhưng vẫn giữ nhóm, mã và thu nhập.|ພວກເຂົາເສຍສ່ວນຫຼຸດອັດຕະໂນມັດ ແຕ່ຍັງມີທີມ ຄູປອງ ແລະ ລາຍຮັບ.
+Their connections and discounts stay active.|ការភ្ជាប់ និងការបញ្ចុះតម្លៃរបស់ពួកគេនៅដដែល។|Liên kết và ưu đãi của họ vẫn có hiệu lực.|ການເຊື່ອມຕໍ່ ແລະ ສ່ວນຫຼຸດຂອງພວກເຂົາຍັງຄົງເດີມ.
+Past rewards stay unchanged. Reconnecting will not restore removed links.|កម្រៃចាស់នៅដដែល។ ការភ្ជាប់ម្ដងទៀតមិននាំយកបណ្ដាញចាស់ត្រឡប់មកវិញទេ។|Thưởng cũ được giữ nguyên. Kết nối lại sẽ không khôi phục các liên kết đã xóa.|ລາງວັນເກົ່າຍັງຄົງເດີມ. ການເຊື່ອມຕໍ່ໃໝ່ຈະບໍ່ກູ້ເຄືອຂ່າຍເກົ່າຄືນ.
+Keep connection|រក្សាការភ្ជាប់|Giữ kết nối|ຮັກສາການເຊື່ອມຕໍ່
+No referrer|គ្មានអ្នកណែនាំ|Chưa có người giới thiệu|ບໍ່ມີຜູ້ແນະນຳ
+Reconnect|ភ្ជាប់ឡើងវិញ|Kết nối lại|ເຊື່ອມຕໍ່ໃໝ່
+Connection ended|បានផ្ដាច់ការភ្ជាប់|Đã ngắt kết nối|ສິ້ນສຸດການເຊື່ອມຕໍ່
+Your automatic 5% discount is paused. You can still share your coupon and earn from your team.|ការបញ្ចុះតម្លៃស្វ័យប្រវត្តិ 5% ត្រូវបានផ្អាក។ អ្នកនៅតែអាចចែករំលែកគូប៉ុង និងទទួលកម្រៃពីក្រុមរបស់អ្នក។|Ưu đãi tự động 5% đang tạm dừng. Bạn vẫn có thể chia sẻ mã và nhận thưởng từ nhóm của mình.|ສ່ວນຫຼຸດອັດຕະໂນມັດ 5% ຖືກພັກໄວ້. ທ່ານຍັງແບ່ງປັນຄູປອງ ແລະ ຮັບລາງວັນຈາກທີມໄດ້.
+Use a new coupon at checkout. Your team stays with you under the new referrer.|ប្រើគូប៉ុងថ្មីពេលទូទាត់។ ក្រុមរបស់អ្នកនឹងនៅជាមួយអ្នកក្រោមអ្នកណែនាំថ្មី។|Dùng mã mới khi thanh toán. Nhóm của bạn sẽ theo bạn sang người giới thiệu mới.|ໃຊ້ຄູປອງໃໝ່ເມື່ອຊຳລະ. ທີມຂອງທ່ານຈະຢູ່ກັບທ່ານພາຍໃຕ້ຜູ້ແນະນຳໃໝ່.
+Direct links removed|ចំនួនការភ្ជាប់ផ្ទាល់ដែលបានដកចេញ|Liên kết trực tiếp đã gỡ|ການເຊື່ອມຕໍ່ໂດຍກົງທີ່ຖືກລຶບ
+Past rewards kept|កម្រៃចាស់នៅដដែល|Đã giữ thưởng cũ|ຍັງເກັບລາງວັນເກົ່າ
+Preview affected member|មើលគណនីសមាជិកដែលរងផលប៉ះពាល់|Xem thành viên bị ảnh hưởng|ເບິ່ງສະມາຊິກທີ່ໄດ້ຮັບຜົນ
+5% discount paused. Your team and coupon stay active.|ផ្អាកការបញ្ចុះតម្លៃ 5%។ ក្រុម និងគូប៉ុងនៅតែដំណើរការ។|Tạm dừng ưu đãi 5%. Nhóm và mã của bạn vẫn hoạt động.|ພັກສ່ວນຫຼຸດ 5%. ທີມ ແລະ ຄູປອງຍັງໃຊ້ໄດ້.
+No active referrals|មិនមានអ្នកណែនាំផ្ទាល់សកម្ម|Không có thành viên đang liên kết|ບໍ່ມີສະມາຊິກທີ່ເຊື່ອມຕໍ່`.split('\n')){
  const [key,km,vi,lo]=line.split('|');translations.set(key,{km,vi,lo});
 }

@@ -50,7 +50,7 @@ function header(){
  return `<header><div class="top"><div class="inline brand">${btn('home','<img src="./logo.png" alt="">SAAT','logo','SAAT Home')}${btn('login','Demo','badge','Demo sign in')}</div>
  <div class="inline actions">${btn('country',flags[country]+' '+country+icon('ChevronDown',15),'place marketSwitch','Country')}
  ${btn('language',icon('Languages',18)+' '+lang.toUpperCase(),'place langSwitch','Language')}
- ${btn('activity',icon('Bell')+(s.read&&!inbox().length?'':'<i></i>'),'round','Notifications')}</div></div></header>`
+ ${btn('activity',icon('Bell')+(s.read&&!inbox().length&&!refUnread()?'':'<i></i>'),'round','Notifications')}</div></div></header>`
 }
 function hero(){
  let d=s.devices.find(d=>d.type==='gps');
@@ -65,7 +65,7 @@ function deviceRow(d){
  return item('device:'+d.id,gear[d.type][1],d.name,desc,mini[d.type==='gps'?'gps':d.type==='lock'?'market':'devices'][2],online(d))
 }
 function home(){
- return `<div class="feed">${inbox().length?btn('devices',icon('UsersRound',18)+tr('Device invitation')+' · '+inbox().length+icon('ChevronRight',16),'iotAlert'):''}${hero()}${bankHome()}<section class="apps">${heading('Mini apps','apps','All apps')}${shortcuts(s.shortcuts)}</section>
+ return `<div class="feed">${refNotice()}${inbox().length?btn('devices',icon('UsersRound',18)+tr('Device invitation')+' · '+inbox().length+icon('ChevronRight',16),'iotAlert'):''}${hero()}${bankHome()}<section class="apps">${heading('Mini apps','apps','All apps')}${shortcuts(s.shortcuts)}</section>
  <section>${heading('Nearby vending','nearby','View map')}<div class="nearbyStrip">${sorted().map(stationPreview).join('')}</div></section>
  <section>${heading('My devices','devices','Manage')}<div class="box">${s.devices.slice(0,3).map(deviceRow).join('')}${btn('add',icon('Plus',18)+'Add device','add')}</div></section>
  <section>${heading('SAAT Market','market','See all')}<div class="products">${[0,1].map(productCard).join('')}</div></section>
@@ -258,7 +258,7 @@ function content(){
  case 'market':case 'addresses':case 'cart':case 'checkout':case 'payment':case 'orders':case 'order':return shopView();
  case 'refer':return referrals();
  case 'ledger':case 'receive':case 'nfc':case 'cards':case 'wallet':return country==='KH'?bankPage():wallet(page==='cards');
- case 'activity':s.read=true;save();return invitations()+btn('usage',icon('ReceiptText',19)+'Machine usage','usageQuick')+'<div class="box">'+activity()+'</div>';
+ case 'activity':s.read=true;save();return refNotice(true)+invitations()+btn('usage',icon('ReceiptText',19)+'Machine usage','usageQuick')+'<div class="box">'+activity()+'</div>';
  }
 }
 function render(){
