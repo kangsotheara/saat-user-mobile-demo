@@ -238,13 +238,12 @@ function refEarnings(list){
 }
 function referrals(){
  const b=refBook(),me=refMe(),p=b.parents[me],list=refLedger(b,me);
- const balances={[shopCurrency()]:0};
- for(const row of list)balances[row.currency]=(balances[row.currency]||0)+row.amount;
  const tab=arg==='earnings',eligible=!!refCode(me,b);
  if(b.detached[me]&&!b.detached[me].read){b.detached[me].read=true;refStore(b)}
- return refAccountButton()+`<section class="refHero"><div class="shopLine"><span>Referral balance</span>${ib('refRules','CircleHelp','How it works','refHelp')}</div>
- ${Object.entries(balances).sort((a,b)=>(!a[1])-(!b[1])).map(([c,n],i)=>`<div class="${i?'refOther':'refAmount'}">${shopMoney(n,c)}</div>`).join('')}
+ return refAccountButton()+`<section class="refHero"><div class="shopLine"><span>Available to withdraw</span>${ib('refRules','CircleHelp','How it works','refHelp')}</div>
+ ${payHero(list)}
  <div class="refSplit"><span>${tr('Direct')} <b>10%</b></span><span>${tr('Second level')} <b>5%</b></span></div>
+ ${payLinks()}
  ${eligible?`<div class="refTicket"><div class="grow"><small>Your coupon</small><b data-raw>${refCode(me,b)}</b></div>
  ${ib('refCopy','Copy','Copy coupon','refCopy')}${btn('refShare',icon('Share2',17)+'Share','refShare')}</div>`:`<div class="refLocked">${icon('LockKeyhole',19)}<span>Connect to unlock your own coupon.</span></div>`}</section>
  ${refConnection(b,me)}

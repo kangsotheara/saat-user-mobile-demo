@@ -1,0 +1,72 @@
+.poWrap{max-width:540px;margin:0 auto;padding-bottom:12px}
+.poLinks{display:grid;grid-template-columns:auto 1fr;gap:9px;margin-top:14px}
+.poLinks button{border-radius:12px;min-height:45px;padding:8px 11px;text-align:center;font-weight:650;font-size:.89rem;color:white;background:#00338244}
+.poLinks button:first-child{color:#0c56cb;background:white}
+.poLinks button span{min-width:0;overflow-wrap:anywhere}
+.poHeld{font-size:.88rem;margin:4px 0;color:#f4faff}
+.poFunds .refAmount{margin-block:9px}
+.poCurrency{background:#ffffff24;border:1px solid #ffffff55;padding:6px 10px;border-radius:10px;font-size:.89rem;font-weight:650}
+.poIdentity,.poFile,.poPreview,.poPick,.poNote,.poValue,.poLogo,.poPending{display:flex;align-items:center;gap:11px}
+.poIdentity{padding:4px 0 10px}
+.poIdentity span:last-child{font-size:.9rem;font-weight:600}
+.poWrap .poNote{border-radius:13px;padding:12px 13px;background:#eff6ff;color:#305881;line-height:1.5;font-size:.88rem;margin:12px 0;align-items:flex-start;gap:8px}
+.poNote svg{color:#1769ed;margin-top:2px}
+.poLogo{width:63px;height:40px;flex:none;justify-content:center;background:white}
+.poLogo img{display:block;width:100%;height:100%;object-fit:contain}
+.poBankList{margin-top:12px}
+.poBankList button{min-height:64px;padding:10px 2px;gap:15px}
+.poBankList b,.poPick b{flex:1;min-width:0;text-align:left;font-weight:600}
+.poBankList button[hidden]{display:none}
+.poBankList svg{color:var(--blue)}
+.poPick{width:100%;justify-content:flex-start;min-height:53px;padding:6px 13px;margin-top:7px;border-radius:13px;border:1px solid #d8e1ef}
+.poPick svg:first-child{color:var(--blue)}
+.poPick svg:last-child{margin-left:auto}
+.poLabel{font-weight:600;font-size:.9rem;margin:16px 0 7px}
+.poFile{margin:0;position:relative;justify-content:center;min-height:81px;background:#f6faff;border:1.5px dashed #9cbff1;border-radius:15px;color:#1458bd;cursor:pointer}
+.poFile:focus-within{outline:3px solid #79bffa}
+.poFile input{cursor:pointer;position:absolute;inset:0;opacity:0;margin:0;height:100%}
+.poFile small{font-weight:400}
+.poPreview{margin:10px 0;padding:10px;border:1px solid var(--line);border-radius:14px}
+.poPreview img{width:83px;height:83px;object-fit:contain}
+.poZoom{display:block;margin:12px auto 0;width:100%;max-height:65dvh;object-fit:contain}
+.poBankRow{min-height:74px}
+.poBankRow small{overflow-wrap:anywhere}
+.poWrap .poInfo,.poInfo{font-size:.91rem;line-height:1.5}
+.poValue{border:1px solid #d8e1ef;padding:4px 13px;border-radius:14px;margin-top:7px}
+.poValue:focus-within{border-color:var(--blue)}
+.poValue b{border-right:1px solid #d8e1ef;padding-right:10px;font-size:.93rem;color:#45617e}
+.poValue input{border:0;margin:0;padding:10px 0;font-size:1.35rem;font-weight:650;outline:none;flex:1;width:0}
+.poValue button{min-height:42px}
+.poSum{margin:20px 0;font-size:1.8rem;font-weight:740;text-align:center;letter-spacing:-.035em}
+.poSum small{font-weight:550;letter-spacing:.03em}
+.poPending{padding:5px 9px;gap:5px;font-size:.82rem;font-weight:650;background:#fff3d9;color:#875206;border-radius:21px}
+.poList,.poReference{margin-top:16px}
+.poRequest{display:block;width:100%;padding:15px;text-align:left}
+.poRequest+.poRequest{border-top:1px solid var(--line)}
+.poRequest .between+.between{margin:12px 0 7px;flex-wrap:wrap}
+.poRequest .between strong{font-size:1.15rem}
+.poRequest .poLogo{width:55px}
+.poRequest svg:last-child{color:var(--muted)}
+.poRequest small{font-size:.81rem}
+.poEmpty{text-align:center;margin:22px 0}
+@media(max-width:379px){
+ .poLinks{gap:6px}
+ .poLinks button{gap:5px;padding-inline:7px;font-size:.835rem}
+ .poBankRow .poLogo{width:46px}
+ .poRequest{padding:12px}
+}
+@media(max-width:355px){.poLinks button:nth-child(2) svg{display:none}}
+
+.poQrDetails{margin-top:14px}
+.poQrDetails summary{cursor:pointer;color:var(--blue);font-size:.94rem;font-weight:600}
+main:has(.poWrap){padding-bottom:calc(42px + var(--safe-bottom))}
+@media(max-height:805px){
+ .poWrap .poIdentity{padding-bottom:1px}
+ .poWrap .poNote{padding:9px 11px;font-size:.83rem;margin:9px 0}
+ #poAccount label:not(.poFile),.poLabel{margin-top:11px}
+ .poFile{min-height:68px}
+ .poPick{min-height:49px}
+ .poPick .poLogo{height:34px}
+ .poWrap .poIdentity small{display:none}
+ .poWrap .primary{margin-top:12px}
+}
