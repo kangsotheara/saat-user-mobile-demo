@@ -200,8 +200,10 @@ function resolveQR(raw,state,market){
  if(/^SAAT:1:PAY:(KH|VN|LA)-1024$/.test(token)){
    const bill=qrInvoices[market];
    if(token!=='SAAT:1:PAY:'+bill.ref)return error('wrongMarket');
+   if(market==='KH')return error('Use an external banking app for payment QR codes.');
    return used(bill.ref)?error('used'):{kind:'pay',...bill};
  }
+ if(market==='KH'&&token.startsWith('000201'))return error('Use an external banking app for payment QR codes.');
  if(/^(000201|SAAT SUPPLY-|SAAT DEMO ONLY|SAAT:1:PAY:)/.test(token))return error('invalidPayment');
  const activate=token.startsWith('SAAT:1:ACTIVATE:');
  const id=token.replace(/^(SAAT-DEMO:|SAAT:1:(?:MACHINE|ACTIVATE):)/,'');
@@ -216,7 +218,7 @@ function resolveQR(raw,state,market){
 }
 function confirmQR(intent,state,market){
  const ref=intent.ref;
- if(state.qrRecords?.includes(ref))return false;
+ if((market==='KH'&&intent.kind==='pay')||state.qrRecords?.includes(ref))return false;
  if(intent.kind==='pay'?ref!==qrInvoices[market].ref:intent.kind!=='connect'||ref!=='COUNTER-01')return false;
  (state.qrRecords??=[]).push(ref);
  return true;
@@ -266,7 +268,7 @@ function mountScan(){
    <video playsinline autoplay muted></video>
    <div class="uq-top">${ib('back','X',tr('Close'),'')}<h1>${q('scan')}</h1></div>
    <div class="uq-aim"><div class="uq-frame"></div><p aria-live="polite"></p></div>
-   <footer class="uq-bottom"><p>${q('purposes')}</p><div>
+   <footer class="uq-bottom"><p>${market==='KH'?tr('Scan a device, machine, card or account QR'):q('purposes')}</p><div>
    <button id="torch" hidden aria-pressed="false">${icon('Flashlight')}${q('flash')}</button>
    ${upload('')}</div></footer><div class="uq-layer" hidden></div></main>`;
  const root=$('.uq'),video=$('.uq video'),layer=$('.uq-layer'),torch=$('#torch');
@@ -297,7 +299,7 @@ function mountScan(){
    const detail=kind==='machine'?tr(stations[result.index][0])+' · '+id:
      kind==='device'?result.name+' · '+id:kind==='pair'?tr(gear[result.type][0])+' · '+id:
      kind==='activate'?id+' · '+code()+' · '+tr(area()):kind==='connect'?ref+' · '+code():
-     kind==='card'?'SAAT NFC •• '+id:kind==='pay'?'SAAT · '+result.provider+' · '+ref+(market==='KH'&&s.bank.linked?' · Asia Weiluy':''):result.detail||'';
+     kind==='card'?'SAAT NFC •• '+id:kind==='pay'?'SAAT · '+result.provider+' · '+ref:result.detail||'';
    const amount=kind==='pay'?result.amount.toLocaleString(lang)+' '+result.currency:'';
    const label=q(kind==='pay'?'simulate':kind==='connect'?'confirm':'next');
    layer.innerHTML=`<div class="uq-sheet" role="dialog" aria-modal="true" aria-labelledby="uq-title">
@@ -321,10 +323,6 @@ function mountScan(){
        case 'machine':return go('station',result.id,true);
        case 'activate':case 'pair':back();return addDevice(result);
        case 'connect':case 'pay':{
-         if(kind==='pay'&&market==='KH'&&s.bank.linked&&!s.qrRecords?.includes(ref)){
-           const error=applyBank(s.bank,{kind:'scan',amount:result.amount,detail:ref});
-           if(error)return review(null,{kind:'error',reason:error});
-         }
          if(!confirmQR(result,s,country))return review(null,{kind:'error',reason:'used'});
          const kindDone=kind==='pay'?'paymentDone':'connected';
          const summary=ref+(amount?' · '+amount:'');

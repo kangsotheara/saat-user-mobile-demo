@@ -182,12 +182,11 @@ function basket(edit=false){
  return `<div class="box">${Object.entries(s.cart).map(([i,n])=>`<div class="row">${img(goods[i][1])}<div class="grow"><b>${goods[i][0]}</b><small>${n} × ${money(goods[i][2])}</small></div>${edit?step(i,n):money(goods[i][2]*n)}</div>`).join('')}<div class="row"><b>Total</b><b class="push">${money(total())}</b></div></div>`
 }
 function checkout(){
- return basket()+`<form id="delivery"><label>Delivery area<select name="zone">${m.areas.map((a,i)=>`<option value="${i}" ${i===s.area?'selected':''}>${a}</option>`).join('')}</select></label><label>Sample address<input name="address" required maxlength="80" value="${({en:'12, Market Street',km:'ផ្ទះលេខ ១២ ផ្លូវផ្សារ',vi:'12 Đường Chợ',lo:'ເຮືອນເລກ 12 ຖະໜົນຕະຫຼາດ'})[lang]}"></label><label>Demo phone<input name="mobile" type="tel" pattern="[0-9]{8,11}" required value="012345678"></label><p class="note">Free demo delivery · Use fictional details only.</p>${bankPayments(false)}<button class="primary">Review payment${country==='KH'&&s.bank.linked?'':' · '+m.pay}</button></form>`
+ return basket()+`<form id="delivery"><label>Delivery area<select name="zone">${m.areas.map((a,i)=>`<option value="${i}" ${i===s.area?'selected':''}>${a}</option>`).join('')}</select></label><label>Sample address<input name="address" required maxlength="80" value="${({en:'12, Market Street',km:'ផ្ទះលេខ ១២ ផ្លូវផ្សារ',vi:'12 Đường Chợ',lo:'ເຮືອນເລກ 12 ຖະໜົນຕະຫຼາດ'})[lang]}"></label><label>Demo phone<input name="mobile" type="tel" pattern="[0-9]{8,11}" required value="012345678"></label><p class="note">Free demo delivery · Use fictional details only.</p><button class="primary">Review payment · ${country==='KH'?tr('External KHQR'):m.pay}</button></form>`
 }
 let pending;
 function payment(){
- if(country==='KH'&&pending.paySource==='wallet')return `<div class="box padded"><h2>Asia Weiluy · Simulation</h2><h1>${money(total())}</h1><p>${tr('Wallet balance')} · ${money(s.bank.balance)}</p><p>${tr('Simulation only. No money moves.')}</p></div>${basket()}${primary('pay','Simulate successful payment','CircleCheck')}${btn('cancelpay','Cancel payment','secondary')}`;
- return `<div class="box padded"><h2>${m.pay} · Simulation</h2><div class="scanner">${icon('QrCode',90)}</div><h1>${money(total())}</h1><p><span data-raw>${esc(pending.address)}</span>, ${m.areas[pending.zone]}<br>${pending.mobile}</p><small>No money will move. This is a sample QR.</small></div>${basket()}${primary('pay','Simulate successful payment','CircleCheck')}${btn('cancelpay','Cancel payment','secondary')}`
+ return `<div class="box padded"><h2>${country==='KH'?tr('External KHQR'):m.pay} · Simulation</h2><div class="scanner">${icon('QrCode',90)}</div><h1>${money(total())}</h1><p><span data-raw>${esc(pending.address)}</span>, ${m.areas[pending.zone]}<br>${pending.mobile}</p><small>No money will move. This is a sample QR.</small></div>${basket()}${primary('pay',country==='KH'?tr('Simulate external payment'):'Simulate successful payment','CircleCheck')}${btn('cancelpay','Cancel payment','secondary')}`
 }
 const stages=['Paid','Packed','Out for delivery','Delivered'];
 function orderRow(o){return item('order:'+o.id,'Package',o.id+' · '+money(o.sum),stages[o.step]+' · '+o.items.map(([i,n])=>goods[i][0]+' × '+n).join(', '))}
@@ -387,18 +386,14 @@ function action(a,id){
  case 'pay':{
  if(!pending||!count())return;
  const o={id:'SA-'+(1001+s.orders.length),address:pending.address,zone:+pending.zone,sum:total(),items:Object.entries(s.cart),step:0,ref:referral&&s.cart[referral.product]?referral.code:''};
- if(country==='KH'&&pending.paySource==='wallet'){
-   const error=applyBank(s.bank,{kind:'order',amount:o.sum,detail:o.id});
-   if(error)return toast(error);
-   o.payment='Asia Weiluy';
- }
+ if(country==='KH'&&pending.paySource)return toast('Wallet payments and transfers are unavailable in SAAT.');
  s.orders.unshift(o);pending=referral=null;s.cart={};record('Order paid · '+o.id,money(o.sum));views=[['orders','','All','',0]];return go('order',o.id,true)}
  case 'advance':{let o=s.orders.find(o=>o.id===id);if(o.step<3)record(id,stages[++o.step]);return render()}
  case 'share':return share(+id);
  case 'copy':{const url=$('#url').value;navigator.clipboard?.writeText(url).then(()=>toast('Product link copied')).catch(()=>share(+new URL(url).searchParams.get('product')));if(!navigator.clipboard)sheet('Copy this link','<p>'+esc(url)+'</p>');return}
  case 'simulate':s.referrals.unshift(+id);record('Referral · +100 points',goods[id][0]);go('refer');return toast('Friend order simulated · +100 points');
  case 'freeze':s.frozen=!s.frozen;record('Card •• 8302',s.frozen?'Frozen':'Active');return render();
- case 'transfer':if(s.frozen)return toast('Unfreeze your card first.');return sheet('Wallet to card',`<p>Available · ${money(s.balance)}</p><form id="transfer"><label>Amount (${m.unit})<input name="amount" type="number" min="${m.scale}" step="${m.scale}" max="${s.balance*m.scale}" value="${5000*m.scale}" required></label><button class="primary">Confirm demo transfer</button></form>`);
+ case 'transfer':if(country==='KH')return; if(s.frozen)return toast('Unfreeze your card first.');return sheet('Wallet to card',`<p>Available · ${money(s.balance)}</p><form id="transfer"><label>Amount (${m.unit})<input name="amount" type="number" min="${m.scale}" step="${m.scale}" max="${s.balance*m.scale}" value="${5000*m.scale}" required></label><button class="primary">Confirm demo transfer</button></form>`);
  default:if(a==='home')views=[];go(a,id,a==='home');
  }
 }
@@ -457,7 +452,7 @@ document.addEventListener('submit',e=>{
  s.devices.push({id,custom:true,name:f.title.trim(),type:f.type,online:true,battery:100,life:100,active:true,point:s.area,trips:[area()]});record('Device paired',f.title);dlg.close();return go('device',id)}
  case 'rename':if(!f.title.trim())return fail('Enter a name.');Object.assign(s.devices.find(d=>d.id===arg),{name:f.title.trim(),custom:true});break;
  case 'edit':if(Object.keys(f).length!==8)return fail('Choose exactly eight apps.');s.shortcuts=Object.keys(f);save();dlg.close();return go('home');
- case 'transfer':{let amount=Number(f.amount)/m.scale;if(s.frozen||amount<=0||amount>s.balance||!Number.isInteger(amount))return fail('Check the amount and card status.');s.balance-=amount;s.card+=amount;record('Wallet to card',money(amount));render();return sheet('Transfer complete',`<p>${money(amount)} added to card •• 8302</p><p>Wallet · ${money(s.balance)}<br>Card · ${money(s.card)}</p>${primary('close','Done')}`)}
+ case 'transfer':{if(country==='KH')return;let amount=Number(f.amount)/m.scale;if(s.frozen||amount<=0||amount>s.balance||!Number.isInteger(amount))return fail('Check the amount and card status.');s.balance-=amount;s.card+=amount;record('Wallet to card',money(amount));render();return sheet('Transfer complete',`<p>${money(amount)} added to card •• 8302</p><p>Wallet · ${money(s.balance)}<br>Card · ${money(s.card)}</p>${primary('close','Done')}`)}
  case 'delivery':if(!f.address.trim())return fail('Add a delivery address.');pending=f;return go('payment');
  }
  save();dlg.close();render()

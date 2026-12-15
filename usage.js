@@ -91,7 +91,7 @@ function simulateUsage(id,card=''){
  sheet('Use machine',`<form id="vend" data-machine="${id}" data-raw>
  <div class="row">${img(pic)}<div class="grow"><b>${tr(title)}</b><small>${tr(place)} · ${tr(area())}</small><small>${id}</small></div></div>
  <label>${tr('Quantity')}<select name="units">${amounts.map(n=>`<option value="${n}">${usageCount(n,unit)}</option>`).join('')}</select></label>
- ${card?`<input type="hidden" name="paySource" value="${card}"><p>${tr('SAAT NFC reader')} · ${cardName(card)}</p>`:bankPayments(true)}
+ ${card?`<input type="hidden" name="paySource" value="${card}"><p>${tr('SAAT NFC reader')} · ${cardName(card)}</p>`:machinePaymentOptions()}
  <div class="between"><span>${tr('Total')}${country==='KH'&&s.bank.linked?'':' · '+m.pay}</span><strong id="vendTotal">${money(rate*amounts[0])}</strong></div>
  <p class="note">${tr('Demo history · No real payments.')}</p>
  <button class="primary">${tr('Simulate use')}</button></form>`);
@@ -105,10 +105,10 @@ function completeUsage(form,qty){
  const r=usageRecord(id,qty,s.area,Date.now(),s.usage.length,m.pay);
  const source=form.elements?.paySource?.value;
  if(country==='KH'&&source){
-   const card=source==='wallet'?'':source;
+   const card=source;
    const error=applyBank(s.bank,{kind:'machine',card,amount:r.sum,detail:id,receipt:r.ref},r.at);
    if(error)return fail(tr(error));
-   r.payment=card?cardName(card):'Asia Weiluy';
+   r.payment=cardName(card);
  }
  s.usage.unshift(r);
  record('Machine usage',stations[r.i][0]+' · '+money(r.sum));

@@ -23,21 +23,19 @@ function initBank(){
  const now=Date.now();
  if(trial){
    const c=b.cards['8302']=makeCard('8302');
-   const history=s.usage.filter(r=>r.at<=now).slice().sort((a,b)=>a.at-b.at);
+   const history=s.usage.filter(r=>r.at<=now&&r.payment==='SAAT card').slice().sort((a,b)=>a.at-b.at);
    const start=(history[0]?.at||now)-86400000;
    const sum=history.reduce((t,r)=>t+r.sum,0);
-   const funded=s.card+history.reduce((t,r)=>t+(r.payment==='SAAT card'?r.sum:0),0);
+   const funded=s.card+sum;
    const credit=Math.min(20000,s.balance);
-   bankEntry(b,'',s.balance+s.card+sum-credit,'opening','Asia Weiluy',start);
-   bankEntry(b,'',-funded,'fund',cardName(c.id),start+1000);
-   bankEntry(b,c.id,funded,'fund','Asia Weiluy',start+1000);
+   bankEntry(b,'',s.balance-credit,'opening','Asia Weiluy',start);
+   bankEntry(b,c.id,funded,'opening',cardName(c.id),start+1000);
    const incoming=now-3600000;
    const events=[...history,{at:incoming}].sort((a,b)=>a.at-b.at);
    for(const r of events){
      if(!r.id){if(credit)bankEntry(b,'',credit,'credit','Sokha · KHQR',r.at);continue}
-     const isCard=r.payment==='SAAT card';
-     bankEntry(b,isCard?c.id:'',-r.sum,'machine',r.id,r.at,r.ref);
-     if(isCard)r.payment=cardName(c.id);
+     bankEntry(b,c.id,-r.sum,'machine',r.id,r.at,r.ref);
+     r.payment=cardName(c.id);
    }
    c.disabled=!!s.frozen;
  }else bankEntry(b,'',s.balance,'opening','Asia Weiluy',now);
@@ -48,8 +46,12 @@ function initBank(){
 function bankCheck(b,op,at=Date.now()){
  if(!b?.linked)return 'Link Asia Weiluy first.';
  const {kind,card,amount}=op,c=b.cards[card];
+ // Only incoming KHQR and automatic unlink refunds may change the wallet.
+ if(!['link','unlink','enable','disable','limits','credit','machine'].includes(kind)||
+    (kind==='machine'&&!sampleCards.includes(card))||(kind==='credit'&&card))
+   return 'Wallet payments and transfers are unavailable in SAAT.';
  if(kind==='link')return !sampleCards.includes(card)?'Unknown card.':c?.linked?'Card already linked.':'';
- if((card||['fund','unlink','enable','disable','limits'].includes(kind))&&!c?.linked)return 'Card is not linked.';
+ if((card||['unlink','enable','disable','limits'].includes(kind))&&!c?.linked)return 'Card is not linked.';
  if(kind==='unlink'||kind==='enable'||kind==='disable')return '';
  const valid=n=>Number.isSafeInteger(n)&&n>0&&n<=999999999;
  if(kind==='limits')return valid(op.perTap)&&valid(op.daily)&&op.daily>=op.perTap?'':'Daily limit must cover one payment.';
@@ -62,10 +64,9 @@ function bankCheck(b,op,at=Date.now()){
    if(amount>c.balance)return 'Insufficient card balance. Top up your card.';
    return '';
  }
- if(!['fund','machine','scan','order','send'].includes(kind)||amount>b.balance)return 'Insufficient wallet balance.';
- return '';
+ return 'Wallet payments and transfers are unavailable in SAAT.';
 }
-// A paired transfer updates both balances before the single state save.
+// A reader debit can only affect the linked card. There is no wallet fallback.
 function applyBank(b,op,at=Date.now()){
  const error=bankCheck(b,op,at);
  if(error)return error;
@@ -85,14 +86,12 @@ function applyBank(b,op,at=Date.now()){
    }
    c.linked=false;c.disabled=true;break;
  }
- case 'fund':
-   bankEntry(b,'',-amount,kind,cardName(card),at);
-   bankEntry(b,card,amount,kind,'Asia Weiluy',at);
-   break;
- default:bankEntry(b,card,kind==='credit'?amount:-amount,kind,detail,at,receipt);
+ case 'credit':bankEntry(b,'',amount,kind,detail,at,receipt);break;
+ case 'machine':bankEntry(b,card,-amount,kind,detail,at,receipt);break;
  }
  return '';
 }
+// Retain labels for historical payments and transfers saved before this update.
 const bankLabels={opening:'Opening balance',fund:'Card top-up',unlink:'Card balance returned',credit:'KHQR received',send:'Money sent',machine:'Machine usage',scan:'QR payment',order:'SAAT Market',link:'Card linked',disable:'Card disabled',enable:'Card enabled',limits:'Limits updated'};
 const bankAmount=n=>money(n);
 const bankSigned=n=>(n<0?'−':'+')+bankAmount(Math.abs(n));
@@ -141,7 +140,8 @@ function bankPage(){
     <strong class="awMoney">${bankMask(b.balance)}</strong>
     <div class="between awAccount"><span>${phone==='demo'?'Dara':t('SAAT customer')} · ${b.account}</span><span>KHR</span></div>
    </section>
-   <div class="awActions">${awButton('receive','QrCode','My KHQR')}${awButton('scan','ScanLine','Scan & pay')}${awButton('awSend','Send','Send')}${awButton('cards','CreditCard','Cards')}</div>
+   <div class="awActions">${awButton('receive','QrCode','My KHQR')}${awButton('ledger','History','History')}${awButton('cards','CreditCard','Cards')}${awButton('awAccount','UserRound','Account')}</div>
+   <p class="note awNote">${t('Wallet payments and transfers are unavailable in SAAT.')}</p>
    ${cardList(true)}${bankHistory()}`;
  }else if(page==='cards')body=cardList();
  else if(page==='ledger')body=bankHistory(arg,true);
@@ -162,7 +162,7 @@ function bankPage(){
    <strong class="awMoney">${bankMask(c.balance)}</strong>
    <div class="between awAccount"><span>Asia Weiluy · •••• ${c.id}</span>${icon('Wifi',25)}</div></section>`;
    if(c.linked)body+=`<div class="awActions">
-   ${awButton('awFund:'+arg,'CirclePlus','Top up')}${awButton('awTap:'+arg,'SmartphoneNfc','Tap to pay')}${awButton('awLimits:'+arg,'SlidersHorizontal','Limits')}${awButton('awToggle:'+arg,c.disabled?'LockKeyholeOpen':'LockKeyhole',c.disabled?'Enable':'Disable')}</div>
+   ${awButton('awTopUpInfo:'+arg,'CirclePlus','How to top up')}${awButton('awTap:'+arg,'SmartphoneNfc','Reader demo')}${awButton('awLimits:'+arg,'SlidersHorizontal','Limits')}${awButton('awToggle:'+arg,c.disabled?'LockKeyholeOpen':'LockKeyhole',c.disabled?'Enable':'Disable')}</div>
    <div class="awMeter"><div class="between"><b>${t('Spent today')}</b><span>${bankMask(spent)} / ${bankAmount(c.daily)}</span></div>
    <progress value="${Math.min(c.daily,spent)}" max="${c.daily}"></progress>
    <small>${t('Per payment')} · ${bankAmount(c.perTap)}</small></div>
@@ -198,7 +198,7 @@ function confirmBank(){
  else if(op.kind==='unlink')go('cards','',true);
  else if(op.kind==='credit')go('wallet','',true);
  else render();
- if(['fund','unlink','send','credit'].includes(op.kind)){
+ if(['unlink','credit'].includes(op.kind)){
    bankSheet(bankLabels[op.kind],`<div class="awSuccess">${tile('CircleCheck','#008766',28)}<h2>${money(op.amount)}</h2></div>`+
       usageDetail('Wallet balance',money(b.balance))+(c?usageDetail('Card balance',money(c.balance)):'')+primary('close',tr('Done')));
  }else toast(bankLabels[op.kind]);
@@ -209,7 +209,7 @@ function cardScanResult(id){
  if(b.cards[id]?.linked)return go('nfc',id);
  bankPrompt({kind:'link',card:id},'Link card',
   usageDetail('Card',cardName(id))+usageDetail('Asia Weiluy',b.account)+
-  `<p>${tr('This card starts at zero. Top up from your wallet before paying.')}</p>`);
+  `<p>${tr('This card starts at zero. Top up outside SAAT before using it at a reader.')}</p>`);
 }
 function bankAction(a,id){
  const b=s.bank,c=b.cards[id],t=tr;
@@ -217,7 +217,7 @@ function bankAction(a,id){
  const form=(kind,body)=>`<form id="awForm" data-kind="${kind}" data-card="${id||''}">${body}<button class="primary">${t('Review')}</button></form>`;
  const detail=usageDetail;
  switch(a){
- case 'awConnect':return bankPrompt({kind:'connect'},'Link account',detail('Asia Weiluy',b.account)+`<p>${t('Allow SAAT to display this demo account, manage NFC cards and simulate payments.')}</p>`);
+ case 'awConnect':return bankPrompt({kind:'connect'},'Link account',detail('Asia Weiluy',b.account)+`<p>${t('Allow SAAT to show your balance, history and receiving KHQR, and manage your NFC cards.')}</p>`);
  case 'awConfirm':return confirmBank();
  case 'awHide':bankHidden=!bankHidden;return render();
  case 'awAccount':return bankSheet('Asia Weiluy',detail('Linked',b.account)+`<p>${t('Cards belong to your Asia Weiluy account. Each card spends only its own balance.')}</p>`+btn('awDisconnect',t('Disconnect from SAAT'),'secondary'));
@@ -236,16 +236,15 @@ function bankAction(a,id){
     detail('Details',x.detail)+detail('Balance after',money(x.after))+detail('Reference',x.id)+
     (x.receipt?primary('receipt:'+x.receipt,t('Usage receipt'),'ReceiptText'):primary('close',t('Done'))));
  }
- case 'awFund':
+ case 'awTopUpInfo':
+   return bankSheet('How to top up',detail('Card',cardName(id))+`<p>${t('Complete your card top-up outside SAAT with Asia Weiluy. SAAT only shows the updated card balance.')}</p>`+primary('close',t('Done')));
  case 'awTap':
    if(!c?.linked||c.disabled)return toast('Card disabled. Enable it first.');
-   if(a==='awTap')return bankSheet('SAAT NFC reader',`<p>${cardName(id)} · ${money(c.balance)}</p>`+stationCodes.map((code,i)=>i===4?'':item('awReader:'+code,'SmartphoneNfc',t(stations[i][0]),t(stations[i][7]))).join(''));
-   return bankSheet('Top up',detail('Wallet balance',money(b.balance))+detail(cardName(id),money(c.balance))+form('fund',field('amount','Amount',5000)));
+   return bankSheet('SAAT NFC reader',`<p>${cardName(id)} · ${money(c.balance)}</p>`+stationCodes.map((code,i)=>i===4?'':item('awReader:'+code,'SmartphoneNfc',t(stations[i][0]),t(stations[i][7]))).join(''));
  case 'awReader':return simulateUsage(id,arg);
  case 'awCredit':return bankSheet('Simulate incoming payment',detail('Asia Weiluy',b.account)+form('credit',field('amount','Amount',20000)));
- case 'awSend':return bankSheet('Send',form('send',`<label>${t('Demo recipient')}<select name="recipient"><option>Sokha · AW-1030</option><option>Vanna · AW-2019</option></select></label>`+field('amount','Amount',5000)));
  case 'awToggle':return bankPrompt({kind:c.disabled?'enable':'disable',card:id},c.disabled?'Enable card':'Disable card',
-    detail('Card',cardName(id))+`<p>${t(c.disabled?'This card can pay again within its limits.':'Block payments and top-ups. The card keeps its balance.')}</p>`);
+    detail('Card',cardName(id))+`<p>${t(c.disabled?'This card can pay again within its limits.':'Block reader payments. The card keeps its balance.')}</p>`);
  case 'awLimits':return bankSheet('Spending limits',detail('Card',cardName(id))+form('limits',field('perTap','Per payment',c.perTap)+field('daily','Daily limit',c.daily)+`<small>${t('Daily spending resets at midnight in Cambodia.')}</small>`));
  case 'awRemove':return bankPrompt({kind:'unlink',card:id,amount:c.balance},'Unlink card',
     detail('Card',cardName(id))+detail('Return to wallet',money(c.balance))+detail('New wallet balance',money(b.balance+c.balance))+
@@ -264,50 +263,54 @@ async function readSampleCard(id){
 }
 function bankForm(el,f){
  if(!dlg.open||el!==dlg.querySelector('#awForm'))return;
- const kind=el.dataset.kind,id=el.dataset.card,c=s.bank.cards[id];
- const op={kind,card:id,amount:Number(f.amount),detail:kind==='send'?f.recipient:'Sokha · KHQR'};
+ const kind=el.dataset.kind,id=el.dataset.card;
+ if(!['limits','credit'].includes(kind))return;
+ const op={kind,card:id,amount:Number(f.amount),detail:'Sokha · KHQR'};
  if(kind==='limits')Object.assign(op,{perTap:Number(f.perTap),daily:Number(f.daily)});
  const error=bankCheck(s.bank,op);
  if(error)return fail(error);
- const title={fund:'Confirm top-up',limits:'Save limits',credit:'Confirm receipt',send:'Confirm transfer'}[kind];
+ const title=kind==='limits'?'Save limits':'Confirm receipt';
  const body=kind==='limits'?usageDetail('Card',cardName(id))+usageDetail('Per payment',money(op.perTap))+usageDetail('Daily limit',money(op.daily)):
-   usageDetail(kind==='credit'?'From':'To',kind==='fund'?cardName(id):op.detail)+usageDetail('Amount',money(op.amount))+
-   usageDetail('New wallet balance',money(s.bank.balance+(kind==='credit'?1:-1)*op.amount))+
-   (c?usageDetail('New card balance',money(c.balance+op.amount)):'');
+   usageDetail('From',op.detail)+usageDetail('Amount',money(op.amount))+
+   usageDetail('New wallet balance',money(s.bank.balance+op.amount));
  bankPrompt(op,title,body);
 }
-function bankPayments(includeCards,selected=''){
+function machinePaymentOptions(){
  const b=s.bank;
  if(country!=='KH'||!b?.linked)return '';
- const cards=includeCards?activeCards(b).filter(c=>!c.disabled):[];
+ const cards=activeCards(b).filter(c=>!c.disabled);
  return `<label>${tr('Payment')}<select name="paySource">
   <option value="">${tr('External KHQR')}</option>
-  <option value="wallet">Asia Weiluy · ${money(b.balance)}</option>
-  ${cards.map(c=>`<option value="${c.id}" ${selected===c.id?'selected':''}>${cardName(c.id)} · ${money(c.balance)}</option>`).join('')}
+  ${cards.map(c=>`<option value="${c.id}">${tr('Reader demo')} · ${cardName(c.id)} · ${money(c.balance)}</option>`).join('')}
  </select></label>`;
 }
 
 
 // Cambodia-only language entries.
 for(const line of `My KHQR|KHQR របស់ខ្ញុំ
-Scan & pay|ស្កេនបង់
+History|ប្រវត្តិ
+Account|គណនី
+How to top up|របៀបបញ្ចូលប្រាក់
+Reader demo|សាកល្បងឧបករណ៍អានកាត
+Complete your card top-up outside SAAT with Asia Weiluy. SAAT only shows the updated card balance.|សូមបញ្ចូលប្រាក់ទៅកាតតាម Asia Weiluy នៅក្រៅកម្មវិធី SAAT។ SAAT បង្ហាញតែសមតុល្យកាតដែលបានធ្វើបច្ចុប្បន្នភាព។
+Wallet payments and transfers are unavailable in SAAT.|មិនអាចទូទាត់ ឬផ្ទេរប្រាក់ពីកាបូបលុយក្នុងកម្មវិធី SAAT បានទេ។
+Scan a device, machine, card or account QR|ស្កេន QR ឧបករណ៍ ម៉ាស៊ីន កាត ឬគណនី
+Use an external banking app for payment QR codes.|សូមប្រើកម្មវិធីធនាគារផ្សេងសម្រាប់ស្កេន QR ទូទាត់ប្រាក់។
+Simulate external payment|សាកល្បងការទូទាត់ពីខាងក្រៅ
 Cards belong to your Asia Weiluy account. Each card spends only its own balance.|កាតភ្ជាប់នឹងគណនី Asia Weiluy របស់អ្នក។ កាតនីមួយៗអាចចាយបានតែសមតុល្យរបស់វាប៉ុណ្ណោះ។
 Link Asia Weiluy first.|សូមភ្ជាប់គណនី Asia Weiluy ជាមុន។
 Link account|ភ្ជាប់គណនី
 Link your account to see your riel balance, transactions and NFC cards in SAAT.|ភ្ជាប់គណនីរបស់អ្នក ដើម្បីមើលសមតុល្យប្រាក់រៀល ប្រតិបត្តិការ និងកាត NFC ក្នុង SAAT។
-Allow SAAT to display this demo account, manage NFC cards and simulate payments.|អនុញ្ញាតឱ្យ SAAT បង្ហាញគណនីសាកល្បងនេះ គ្រប់គ្រងកាត NFC និងសាកល្បងការទូទាត់។
+Allow SAAT to show your balance, history and receiving KHQR, and manage your NFC cards.|អនុញ្ញាតឱ្យ SAAT បង្ហាញសមតុល្យ ប្រវត្តិប្រតិបត្តិការ និង KHQR សម្រាប់ទទួលប្រាក់ ព្រមទាំងគ្រប់គ្រងកាត NFC របស់អ្នក។
 Linked|បានភ្ជាប់
 Disconnect from SAAT|ផ្តាច់ពី SAAT
 Your balances and cards stay with Asia Weiluy. Link again to view them in SAAT.|សមតុល្យ និងកាតរបស់អ្នកនៅតែមានក្នុង Asia Weiluy។ ភ្ជាប់ម្តងទៀតដើម្បីមើលក្នុង SAAT។
 Show balance|បង្ហាញសមតុល្យ
 Hide balance|លាក់សមតុល្យ
-Send|ផ្ទេរប្រាក់
 Money sent|បានផ្ទេរប្រាក់
-Demo recipient|អ្នកទទួលសាកល្បង
 Review|ពិនិត្យ
 From|ពី
 To|ទៅ
-Confirm transfer|បញ្ជាក់ការផ្ទេរ
 Cancel|បោះបង់
 Details|ព័ត៌មានលម្អិត
 Reference|លេខយោង
@@ -318,7 +321,6 @@ Opening balance|សមតុល្យដើម
 Wallet transactions|ប្រតិបត្តិការកាបូបលុយ
 No transactions yet.|មិនទាន់មានប្រតិបត្តិការទេ។
 Enter a positive amount in riel.|សូមបញ្ចូលចំនួនប្រាក់រៀលលើសពីសូន្យ។
-Insufficient wallet balance.|សមតុល្យកាបូបលុយមិនគ្រប់គ្រាន់។
 KHQR received|បានទទួលប្រាក់តាម KHQR
 External KHQR|KHQR ពីធនាគារផ្សេង
 QR payment|ទូទាត់តាម QR
@@ -338,15 +340,12 @@ Link an NFC card to pay at SAAT readers.|ភ្ជាប់កាត NFC ដើ�
 Scan the QR on a SAAT NFC card to link it to Asia Weiluy.|ស្កេន QR លើកាត SAAT NFC ដើម្បីភ្ជាប់ទៅគណនី Asia Weiluy។
 Try a sample card|សាកល្បងកាតគំរូ
 Read sample QR|អាន QR គំរូ
-This card starts at zero. Top up from your wallet before paying.|សមតុល្យដំបូងនៃកាតនេះគឺសូន្យ។ សូមបញ្ចូលប្រាក់ពីកាបូបលុយមុនពេលទូទាត់។
+This card starts at zero. Top up outside SAAT before using it at a reader.|សមតុល្យដំបូងនៃកាតនេះគឺសូន្យ។ សូមបញ្ចូលប្រាក់នៅក្រៅកម្មវិធី SAAT មុនពេលប្រើកាតនៅឧបករណ៍អានកាត។
 Card transactions|ប្រតិបត្តិការកាត
 Top up|បញ្ចូលប្រាក់
 Card top-up|បញ្ចូលប្រាក់កាត
-Confirm top-up|បញ្ជាក់ការបញ្ចូលប្រាក់
 New wallet balance|សមតុល្យកាបូបថ្មី
-New card balance|សមតុល្យកាតថ្មី
 Insufficient card balance. Top up your card.|សមតុល្យកាតមិនគ្រប់គ្រាន់។ សូមបញ្ចូលប្រាក់ទៅកាត។
-Tap to pay|ប៉ះបង់ប្រាក់
 SAAT NFC reader|ឧបករណ៍អានកាត SAAT NFC
 At a SAAT reader, only this card balance is used.|ការបង់ប្រាក់តាមឧបករណ៍អានកាត SAAT កាត់ប្រាក់តែពីកាតនេះប៉ុណ្ណោះ។
 Limits|កម្រិត
@@ -368,7 +367,7 @@ Enable card|បើកកាតឡើងវិញ
 Card disabled|បានផ្អាកកាត
 Card enabled|បានបើកកាត
 Card disabled. Enable it first.|កាតត្រូវបានផ្អាក។ សូមបើកកាតជាមុន។
-Block payments and top-ups. The card keeps its balance.|ផ្អាកការទូទាត់ និងការបញ្ចូលប្រាក់។ សមតុល្យនៅតែមានក្នុងកាត។
+Block reader payments. The card keeps its balance.|ផ្អាកការទូទាត់តាមឧបករណ៍អានកាត។ សមតុល្យនៅតែមានក្នុងកាត។
 This card can pay again within its limits.|កាតនេះអាចទូទាត់ម្តងទៀតតាមកម្រិតដែលបានកំណត់។
 Unlink card|ផ្តាច់កាត
 Unlinked|បានផ្តាច់
