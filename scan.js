@@ -263,6 +263,7 @@ let disposeScan;
 function mountScan(){
  const q=qrText, customer=s, account=key(), market=country;
  let generation=0,stream,timer,mode,light=false,action=null;
+ const deviceScan=arg==='iot';
  const linking=market==='KH'&&arg==='card';
  const samples=linking?sampleCards.filter(id=>!s.bank.cards[id]?.linked):[];
  const upload=cls=>`<label class="${cls}">${icon('Images')}${q('photo')}<input type="file" accept="image/*"></label>`;
@@ -270,9 +271,10 @@ function mountScan(){
    <video playsinline autoplay muted></video>
    <div class="uq-top">${ib('back','X',tr('Close'),'')}<h1>${q('scan')}</h1></div>
    <div class="uq-aim"><div class="uq-frame"></div><p aria-live="polite"></p></div>
-   <footer class="uq-bottom"><p>${linking?tr('Scan the QR on a SAAT NFC card to link it to Asia Weiluy.'):market==='KH'?tr('Scan a device, machine, card or account QR'):q('purposes')}</p><div>
+   <footer class="uq-bottom"><p>${deviceScan?tr('Scan device QR'):linking?tr('Scan the QR on a SAAT NFC card to link it to Asia Weiluy.'):market==='KH'?tr('Scan a device, machine, card or account QR'):q('purposes')}</p><div>
    <button id="torch" hidden aria-pressed="false">${icon('Flashlight')}${q('flash')}</button>
    ${upload('')}</div>
+   ${deviceScan?`<div class="awSamples"><button type="button" data-sample="plug"><img width="28" height="28" alt="" src="${samplePlugQR}">${tr('Try demo QR')} · ${tr('Smart plug')}</button></div>`:''}
    ${samples.length?`<div class="awSamples"><span>${tr('Try a sample card')}</span>${samples.map(id=>`<button type="button" data-sample="${id}"><img width="28" height="28" alt="" src="${demoCodes[id]}">${id}</button>`).join('')}</div>`:''}</footer><div class="uq-layer" hidden></div></main>`;
  const root=$('.uq'),video=$('.uq video'),layer=$('.uq-layer'),torch=$('#torch');
  const current=id=>generation===id&&root.isConnected&&s===customer&&key()===account;
@@ -297,6 +299,9 @@ function mountScan(){
    stop();show('review');
    const result=done||(!raw?{kind:'error',reason:'noCode'}:resolveQR(raw,s,country));
    const {kind,id,ref}=result;
+   if(deviceScan&&['pair','activate'].includes(kind)){
+     back();return addDevice(result);
+   }
    if(linking&&kind==='card'){
      back();return cardScanResult(id);
    }

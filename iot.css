@@ -1,0 +1,33 @@
+.iotUser,.iotRole,.iotAlert{background:#f1f6ff;border:1px solid #e3edfd;border-radius:16px;margin-bottom:15px}
+.iotUser .avatar{background:white;border:1px solid #deebfa}
+.iotUser .link{display:flex;align-items:center;text-align:right;max-width:52%;gap:4px;font-size:.83rem}
+.iotUser small{font-size:.8rem}
+.iotTag{font-size:.8rem;background:#eaf3ff;color:#1154bf;border-radius:12px;padding:5px 9px}
+.iotTag:empty{display:none}
+.iotRole,.iotAlert{display:flex;align-items:center;justify-content:center;gap:6px;color:#1557ad;font-weight:550;font-size:.88rem;padding:14px;width:100%;overflow-wrap:anywhere}
+.iotAlert{background:#e5f7f5;color:#037267;border-color:#d1eee9}
+.iotShare,.iotInvite{padding:18px;border:1px solid #e1eaf6;border-radius:20px;margin:14px 0;background:white}
+.iotInvite{border-color:#b8d8f9;background:linear-gradient(145deg,#eff6ff,#fff)}
+.iotShare .row,.iotInvite .row{padding:0 0 15px;border-bottom:1px solid #e4ebf6}
+.iotInvite h2{margin-top:14px;font-size:1.1rem}
+.iotSearch,.iotOr,.iotExamples,.iotOption{display:flex;align-items:center;gap:8px}
+.iotSearch{margin:8px 0 16px}
+.iotSearch input,.iotSearch button{margin:0}
+.iotSearch button{width:auto;padding-inline:16px}
+.iotExamples{flex-wrap:wrap;gap:7px;margin-top:8px}
+.iotExamples button{font-size:.83rem;color:#1557ad;font-weight:550;background:#eef5ff;padding:9px 11px;border-radius:12px;min-height:40px}
+.iotOption{padding:14px 12px;border:1px solid #dce7f3;border-radius:15px;margin-top:9px;cursor:pointer}
+.iotOption:has(:checked){border-color:#2673ed;background:#f1f7ff}
+.iotOption small{font-weight:400}
+.iotOption input{appearance:auto;width:20px;height:20px;padding:0;accent-color:#1264e8;flex:none;margin:0}
+.iotOption svg{color:#1557ad;margin-right:4px}
+.iotPair .primary{min-height:55px}
+.iotOr{justify-content:center;margin:18px 0 0;gap:18px;color:#65758d;font-size:.87rem}
+.iotOr:before,.iotOr:after{content:'';height:1px;background:#e2e9f3;flex:1}
+.iotPair input{font-size:1.25rem;font-weight:600;text-align:center;letter-spacing:.18em;text-transform:uppercase}
+.iotPair input::placeholder{font-size:1rem;font-weight:400;letter-spacing:0;text-transform:none}
+.iotPair details{margin-top:16px;background:#f4f8fd;border-radius:13px}
+.iotPair summary{padding:14px;color:#285a9a;font-size:.9rem;cursor:pointer}
+.iotPair details button{font-size:.89rem}
+.iotDanger{color:#b22237}
+@container(max-width:365px){.iotShare,.iotInvite{padding:12px}.iotSearch button{padding-inline:10px}.iotUser .link{max-width:43%;font-size:.76rem}.iotUser .avatar{height:35px;width:35px}.iotOption small{font-size:.78rem}}

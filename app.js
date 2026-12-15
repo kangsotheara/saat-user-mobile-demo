@@ -29,11 +29,11 @@ const transient={};
 const key=()=> 'saat.customer.v1.'+country+'.'+phone;
 function restore(){
  m=markets[country];
- if(phone!=='demo'){s=transient[key()]||seed();initUsage();initBank();return}
+ if(phone!=='demo'){s=transient[key()]||seed();openDeviceBook();initUsage();initBank();return}
  try{s=JSON.parse(localStorage.getItem(key()))||seed()}catch{s=seed()}
- initUsage();initBank();
+ openDeviceBook();storeDeviceBook();initUsage();initBank();
 }
-function save(){if(phone!=='demo'){transient[key()]=s;return}try{localStorage.setItem(key(),JSON.stringify(s))}catch{toast('Temporary session. Changes may disappear on reload.')}}
+function save(){if(phone!=='demo'){transient[key()]=s;return}try{localStorage.setItem(key(),JSON.stringify({...s,devices:undefined}))}catch{toast('Temporary session. Changes may disappear on reload.')}}
 function record(title,detail){s.activity.unshift([title,detail,new Date().toISOString()]);s.read=false;save()}
 const money=n=>(n*m.scale).toLocaleString(({en:'en-US',vi:'vi-VN',km:'km-KH',lo:'lo-LA'})[lang])+' '+m.unit;
 const area=()=>m.areas[s.area];
@@ -51,7 +51,7 @@ function header(){
  return `<header><div class="top"><div class="inline brand">${btn('home','<img src="./logo.png" alt="">SAAT','logo','SAAT Home')}${btn('login','Demo','badge','Demo sign in')}</div>
  <div class="inline actions">${btn('country',flags[country]+' '+country+icon('ChevronDown',15),'place marketSwitch','Country')}
  ${btn('language',icon('Languages',18)+' '+lang.toUpperCase(),'place langSwitch','Language')}
- ${btn('activity',icon('Bell')+(s.read?'':'<i></i>'),'round','Notifications')}</div></div></header>`
+ ${btn('activity',icon('Bell')+(s.read&&!inbox().length?'':'<i></i>'),'round','Notifications')}</div></div></header>`
 }
 function hero(){
  let d=s.devices.find(d=>d.type==='gps');
@@ -66,17 +66,17 @@ function deviceRow(d){
  return item('device:'+d.id,gear[d.type][1],d.name,desc,mini[d.type==='gps'?'gps':d.type==='lock'?'market':'devices'][2],online(d))
 }
 function home(){
- return `<div class="feed">${hero()}${bankHome()}<section class="apps">${heading('Mini apps','apps','All apps')}${shortcuts(s.shortcuts)}</section>
+ return `<div class="feed">${inbox().length?btn('devices',icon('UsersRound',18)+tr('Device invitation')+' · '+inbox().length+icon('ChevronRight',16),'iotAlert'):''}${hero()}${bankHome()}<section class="apps">${heading('Mini apps','apps','All apps')}${shortcuts(s.shortcuts)}</section>
  <section>${heading('Nearby vending','nearby','View map')}<div class="nearbyStrip">${sorted().map(stationPreview).join('')}</div></section>
  <section>${heading('My devices','devices','Manage')}<div class="box">${s.devices.slice(0,3).map(deviceRow).join('')}${btn('add',icon('Plus',18)+'Add device','add')}</div></section>
  <section>${heading('SAAT Market','market','See all')}<div class="products">${[0,1].map(productCard).join('')}</div></section>
  <section>${heading('Recent activity','activity')}<div class="box">${activity(2)}</div></section></div>`
 }
 function activity(n=50){
- return [...s.activity,['GPS tracker connected','My scooter','Demo event'],...(country==='KH'?[]:[['SAAT card ready','Card •• 8302','Demo event']])].slice(0,n).map(([a,b,c])=>`<article class="row">${tile('BellRing','#246bea',21)}<span class="grow"><b>${esc(a)}</b><small>${esc(b)} · ${esc(/^\d{4}-/.test(c)?new Date(c).toLocaleString(lang,{dateStyle:'short',timeStyle:'short',timeZone:'Asia/Phnom_Penh'}):c)}</small></span></article>`).join('')
+ return [...s.activity,...(phone==='demo'?[['GPS tracker connected','My scooter','Demo event']]:[]),...(country==='KH'?[]:[['SAAT card ready','Card •• 8302','Demo event']])].slice(0,n).map(([a,b,c])=>`<article class="row">${tile('BellRing','#246bea',21)}<span class="grow"><b>${esc(a)}</b><small>${esc(b)} · ${esc(/^\d{4}-/.test(c)?new Date(c).toLocaleString(lang,{dateStyle:'short',timeStyle:'short',timeZone:'Asia/Phnom_Penh'}):c)}</small></span></article>`).join('')
 }
 function profile(){
- return `<section class="box"><div class="row"><span class="avatar big">${phone==='demo'?'D':'S'}</span><div><h2>${phone==='demo'?'Dara':'SAAT customer'}</h2><small>${phone==='demo'?'Trial account':m.code+' ••• '+phone.slice(-3)} · ${m.name}</small></div></div>
+ return `<section class="box"><div class="row"><span class="avatar big">${esc(member(phone)?.[1][0]||'S')}</span><div><h2>${esc(member(phone)?.[1]||tr('SAAT customer'))}</h2><small>${phone==='demo'?'Trial account':m.code+' ••• '+(member(phone)?.[2]||phone).slice(-3)} · ${m.name}</small></div></div>
  ${item('login','LogOut',phone==='demo'?'Sign in or create account':'Sign out','Try the Business app login flow')}
  ${item('country','Globe','Country',m.name+' · '+m.unit)}${item('language','Languages','Language',languageNames[lang])}${item('area','MapPin','Demo location',city())}</section>
  <div class="box">${item('usage','ReceiptText','Machine usage','', '#1769ed')}${['devices','orders','wallet','cards','refer','saved','activity'].map(k=>item(k,mini[k][1],mini[k][0],'',mini[k][2])).join('')}</div>
@@ -88,28 +88,20 @@ function tracker(d){
  let lat=m.center[0]+(50-y)*.0003,lon=m.center[1]+(x-50)*.0003;
  return `<div class="map"><svg viewBox="0 0 400 260" preserveAspectRatio="none" class="trail"><path d="M132 161L112 110 208 79 232 109 255 158 312 172" fill="none" stroke="#2872ff" stroke-width="5" stroke-linejoin="round" stroke-dasharray="7 4"/></svg>
  <span class="marker active" style="left:${x}%;top:${y}%">${icon('Navigation',21)}</span><span class="maplabel">Simulated GPS</span></div>
- <div class="between"><div><b>${position(d)}</b><small>${lat.toFixed(5)}, ${lon.toFixed(5)} · ${d.online?(playing?'Moving':'Parked'):'Last known'}</small></div>${btn('ping:'+d.id,'Next update','link')}</div>
- ${btn('live:'+d.id,icon('Radio',18)+(playing?'Pause live demo':'Play live demo'),'secondary')}${heading('Trip history')}<div class="box">${(d.trips||[m.areas[0],m.areas[2],m.areas[1]]).map((v,i)=>`<div class="row">${icon('MapPin',18)}${esc(v)}<small class="push">${i?'Stop '+(i+1):'Latest'}</small></div>`).join('')}</div>`
+ <div class="between"><div><b>${position(d)}</b><small>${lat.toFixed(5)}, ${lon.toFixed(5)} · ${d.online?(playing?'Moving':'Parked'):'Last known'}</small></div>${canOperate(d)?btn('ping:'+d.id,'Next update','link'):''}</div>
+ ${canOperate(d)?btn('live:'+d.id,icon('Radio',18)+(playing?'Pause live demo':'Play live demo'),'secondary'):''}${heading('Trip history')}<div class="box">${(d.trips||[m.areas[0],m.areas[2],m.areas[1]]).map((v,i)=>`<div class="row">${icon('MapPin',18)}${esc(v)}<small class="push">${i?'Stop '+(i+1):'Latest'}</small></div>`).join('')}</div>`
 }
 function device(){
  const d=s.devices.find(d=>d.id===arg);
  if(!d)return empty('Device removed.','devices','My devices');
- if(d.type==='linked')return `<div class="box padded">${tile('Cpu','#246bea')}<h2>${d.id}</h2><p>${code()} · ${m.areas[d.point]}</p>${online(d)}<p>${qrText('demo')}</p></div>
- <div class="box">${item('rename:'+d.id,'Pencil','Rename device',d.name)}${item('remove:'+d.id,'Trash2','Remove device','Unpair from this account','#d3434b')}</div>`;
- let detail=d.type==='gps'?tracker(d):`<div class="box padded"><h2>${d.type==='filter'?d.life+'% filter life':d.type==='lock'?(d.active?'Locked':'Unlocked'):(d.active?'Power on · 42 W':'Power off')}</h2><p>${gear[d.type][2]}</p>${d.type==='filter'?primary('product:0','Shop replacement'):primary('toggle:'+d.id,d.type==='lock'?(d.active?'Simulate unlock':'Simulate lock'):'Switch power')}</div>`;
- return `<div class="box"><div class="row">${tile(gear[d.type][1],'#246bea')}<div class="grow"><b>${gear[d.type][0]}</b><small>${d.id}</small></div>${online(d)}</div><div class="row">${d.type==='filter'?icon('Droplets')+' '+d.life+tr('% filter life'):icon('BatteryFull')+' '+d.battery+tr('% battery')} <span class="push inline">${icon('Signal',18)} ${d.online?'Connected':'Disconnected'}</span></div></div>${detail}
- ${heading('Device settings')}<div class="box">${item('rename:'+d.id,'Pencil','Rename device',d.name)}${item('offline:'+d.id,'Radio','Simulate '+(d.online?'offline':'online'),'Demo connection') }${item('remove:'+d.id,'Trash2','Remove device','Unpair from this account','#d3434b')}</div>`
-}
-function addDevice(scan){
- const linked=scan?.kind==='activate',id=scan?.id||'';
- const title=linked?id:scan?tr(gear[scan.type][0]):'';
- const types=linked?'<option value="linked">'+id+'</option>':Object.entries(gear).map(([k,v])=>`<option value="${k}" ${k===scan?.type?'selected':''}>${v[0]}</option>`).join('');
- sheet(linked?qrText('activate'):'Add device',`<p>${linked?code()+' · '+tr(area())+'<br>'+qrText('demo'):'Pair your own IoT device using its board ID.'}</p>
- <form id="pair"><label>Device type<select name="type">${types}</select></label>
- <label>Board ID<input name="board" required maxlength="24" placeholder="GPS-2098" value="${esc(id)}" ${id?'readonly':''}></label>
- ${id?'':btn('scan',icon('ScanLine',18)+'Scan QR','link')}
- <label>Device name<input name="title" maxlength="32" required placeholder="My car" value="${esc(title)}"></label>
- <label class="consent"><input type="checkbox" required>I own this device or have permission to pair it.</label><button class="primary">${linked?qrText('activate'):'Register device'}</button></form>`)
+ const settings=canOperate(d)?heading('Device settings')+'<div class="box">'+
+   item('rename:'+d.id,'Pencil','Rename device',d.name)+
+   item('offline:'+d.id,'Radio','Simulate '+(d.online?'offline':'online'),'Demo connection')+
+   (d.owner===phone?item('remove:'+d.id,'Trash2','Remove device','Unpair from this account','#d3434b'):'')+'</div>':'';
+ const top=switchPanel()+deviceAccess(d);
+ if(d.type==='linked')return top+`<div class="box padded">${tile('Cpu','#246bea')}<h2>${d.id}</h2><p>${m.areas[d.point]}</p>${online(d)}<p>${qrText('demo')}</p></div>`+settings;
+ const detail=d.type==='gps'?tracker(d):`<div class="box padded"><h2>${d.type==='filter'?d.life+'% filter life':d.type==='lock'?(d.active?'Locked':'Unlocked'):(d.active?'Power on · 42 W':'Power off')}</h2><p>${gear[d.type][2]}</p>${!canOperate(d)?'':d.type==='filter'?primary('product:0','Shop replacement'):primary('toggle:'+d.id,d.type==='lock'?(d.active?'Simulate unlock':'Simulate lock'):'Switch power')}</div>`;
+ return top+`<div class="box"><div class="row">${tile(gear[d.type][1],'#246bea')}<div class="grow"><b>${gear[d.type][0]}</b><small>${d.id}</small></div>${online(d)}</div><div class="row">${d.type==='filter'?icon('Droplets')+' '+d.life+tr('% filter life'):icon('BatteryFull')+' '+d.battery+tr('% battery')} <span class="push inline">${icon('Signal',18)} ${d.online?'Connected':'Disconnected'}</span></div></div>${detail}${settings}`
 }
 function scan(context=''){
  if(page==='scan')return;
@@ -118,7 +110,7 @@ function scan(context=''){
 }
 window.addEventListener('hashchange',()=>{
  if(page==='scan'&&location.hash!=='#/scan')back();
- else if(['usage','cards','wallet','receive'].includes(location.hash.slice(2))&&!authPages.includes(page)&&!dlg.open)go(location.hash.slice(2));
+ else if(['usage','cards','wallet','receive','devices'].includes(location.hash.slice(2))&&!authPages.includes(page)&&!dlg.open)go(location.hash.slice(2));
  else if(location.hash==='#/scan'&&!authPages.includes(page)&&!dlg.open)scan();
 });
 // Vending locations and merchandise
@@ -213,7 +205,7 @@ function wallet(card){
 // Authentication uses example credentials and disposable in-memory accounts.
 const accounts={KH012345678:'Saat2026',VN012345678:'Saat2026',LA012345678:'Saat2026'};
 const authPages=['login','create','forgot','verify','password'];
-let lastPhone='',sessionId=0;
+let lastPhone='',sessionId=0,signupName='';
 const countryOptions=()=>Object.keys(markets).map(k=>`<option value="${k}" ${k===country?'selected':''}>${flags[k]} ${tr(markets[k].name)} (${markets[k].code})</option>`).join('');
 function auth(){
  const titles={login:'Sign in',create:'Create account',forgot:'Forgot password',verify:'Verify phone',password:'Set new password'};
@@ -223,7 +215,7 @@ function auth(){
  let fields=page==='verify'?`<p>${m.code} ${lastPhone} · Demo SMS code <b>${challenge.otp}</b></p>
  <div class="otp"><input name="otp" aria-label="Six digit code" maxlength="6" autocomplete="one-time-code" inputmode="numeric" required pattern="[0-9]{6}">${'123456'.split('').map(()=>'<span></span>').join('')}</div>
  <button class="primary" id="verify" disabled>Verify</button>${btn('resend','Resend code','secondary')}`:
- `${page!=='password'?number:''}${page!=='forgot'?pass('pass',page==='password'?'New password':'Password'):''}${['create','password'].includes(page)?pass('repeat','Confirm password'):''}
+ `${page!=='password'?number:''}${page==='create'?'<label>Display name<input name="display" maxlength="32" required autocomplete="off"></label>':''}${page!=='forgot'?pass('pass',page==='password'?'New password':'Password'):''}${['create','password'].includes(page)?pass('repeat','Confirm password'):''}
  ${['login','create'].includes(page)?policy:''}
  <button class="primary">${page==='login'?'Sign in':page==='password'?'Save password':'Send verification code'}</button>`;
  return `<main class="auth"><div class="between accessBar"><div class="inline logo"><img src="./logo.png" alt="">SAAT</div>${languagePicker()}</div><h1>${titles[page]}</h1>
@@ -242,14 +234,16 @@ function sign(f){
  if(!challenge||challenge.id!==id||challenge.left<=0||Date.now()>challenge.end)return fail('Code expired. Request another code.');
  if(f.otp!==challenge.otp){challenge.left--;return fail(challenge.left?'Wrong code. '+challenge.left+' tries left.':'Request a new code.')}
  const {purpose,password}=challenge;challenge=null;
- if(purpose==='create'){accounts[id]=password;return enter(lastPhone)}
+ if(purpose==='create'){accounts[id]=password;sessionMembers[country].push([lastPhone,signupName,lastPhone]);signupName='';return enter(lastPhone)}
  return go('password','',true)
  }
  if(f.repeat!==undefined&&f.pass!==f.repeat)return fail('Passwords do not match.');
  if(page==='password'){accounts[id]=f.pass;go('login','',true);return toast('Password changed. Sign in again.')}
  country=f.country;m=markets[country];lastPhone=f.phone;
  const account=country+lastPhone;
- if(page==='create'&&accounts[account])return fail('Account exists. Sign in or recover your password.');
+ if(page==='create'&&!f.display.trim())return fail('Enter a name.');
+ if(page==='create')signupName=f.display.trim();
+ if(page==='create'&&(accounts[account]||lookupMember(lastPhone)))return fail('Account exists. Sign in or recover your password.');
  if(page!=='create'&&!accounts[account])return fail('Unknown demo account. Try 012345678.');
  if(page==='login')return accounts[account]===f.pass?enter(f.phone):fail('Incorrect demo password.');
  issue(page,f.pass)
@@ -271,9 +265,8 @@ function content(){
  case 'home':return home();
  case 'profile':return profile();
  case 'apps':return shortcuts(Object.keys(mini))+heading('Home shortcuts')+'<p>Choose eight mini apps to show on Home.</p>'+btn('edit','Customize home','secondary');
- case 'gps':case 'devices':{
- const list=s.devices.filter(d=>page==='devices'||d.type==='gps');
- return (list.length?'<div class="box">'+list.map(deviceRow).join('')+'</div>':empty('No paired devices here.'))+primary('add','Add device','Plus')+btn('scan','Scan QR','secondary')}
+ case 'gps':case 'devices':return deviceList();
+ case 'access':return accessPage(s.devices.find(d=>d.id===arg));
  case 'device':return device();
  case 'nearby':return '<div class="between">'+btn('area',icon('MapPin',17)+city()+icon('ChevronDown',16),'link')+ib('usage','History','Machine usage')+'</div>'+search('Search vending locations',['All',...new Set(stations.map(v=>v[2]))]);
  case 'saved':return s.saved.length?'<div class="box">'+s.saved.map(stationRow).join('')+'</div>':empty('No saved places yet.','nearby','Find a machine');
@@ -288,23 +281,23 @@ function content(){
  case 'order':return order(s.orders.find(o=>o.id===arg));
  case 'refer':return referrals();
  case 'ledger':case 'receive':case 'nfc':case 'cards':case 'wallet':return country==='KH'?bankPage():wallet(page==='cards');
- case 'activity':s.read=true;save();return btn('usage',icon('ReceiptText',19)+'Machine usage','usageQuick')+'<div class="box">'+activity()+'</div>';
+ case 'activity':s.read=true;save();return invitations()+btn('usage',icon('ReceiptText',19)+'Machine usage','usageQuick')+'<div class="box">'+activity()+'</div>';
  }
 }
 function render(){
  disposeScan?.();
- const routed=['usage','cards','wallet','receive'];
+ const routed=['usage','cards','wallet','receive','devices'];
  if(routed.includes(page)&&location.hash!=='#/'+page)history.replaceState(null,'','#/'+page);
  if(!routed.includes(page)&&routed.includes(location.hash.slice(2)))history.replaceState(null,'',location.pathname+location.search);
  const previousScroll=$('main')?.scrollTop || 0;
  const previousStrip=$('.nearbyStrip')?.scrollLeft || 0;
- if(playing && (page!=='device'||playing.id!==arg||!s.devices.find(d=>d.id===arg)?.online)){
+ if(playing && (!canOperate(s.devices.find(d=>d.id===arg))||page!=='device'||playing.id!==arg||!s.devices.find(d=>d.id===arg)?.online)){
   clearInterval(playing.timer);
   playing=null
  }
  if(page==='scan')return mountScan();
  if(authPages.includes(page)){app.innerHTML=auth();localize(app);$('main').scrollTop=previousScroll;return}
- const title={nfc:'NFC card',ledger:arg?'Card transactions':'Wallet transactions',receive:'My KHQR',usage:'Machine usage',apps:'All mini apps',nearby:'Nearby vending',station:'Machine details',devices:'My devices',device:s.devices.find(d=>d.id===arg)?.name,profile:'Profile',market:'SAAT Market',cart:'My cart',product:'Product details',order:'Order details',checkout:'Checkout',payment:'Payment'}[page]||mini[page]?.[0]||'SAAT';
+ const title={access:'Share device',nfc:'NFC card',ledger:arg?'Card transactions':'Wallet transactions',receive:'My KHQR',usage:'Machine usage',apps:'All mini apps',nearby:'Nearby vending',station:'Machine details',devices:'My devices',device:s.devices.find(d=>d.id===arg)?.name,profile:'Profile',market:'SAAT Market',cart:'My cart',product:'Product details',order:'Order details',checkout:'Checkout',payment:'Payment'}[page]||mini[page]?.[0]||'SAAT';
  const body=content();
  app.innerHTML=header()+`<main class="${page==='home'?'wide':''}">${page!=='home'?`<div class="pageTitle">${ib('back','ChevronLeft','Back')}<h1 ${page==='device'&&s.devices.find(d=>d.id===arg)?.custom?'data-raw':''}>${esc(title)}</h1>${['market','product'].includes(page)?cartBtn():''}</div>`:''}${body}</main>${nav()}`
  localize(app)
@@ -335,6 +328,9 @@ function changeQty(i,amount){
 function action(a,id){
  const d=s.devices.find(d=>d.id===id);
  if(a!=='show'&&dlg.open)dlg.close();
+ if(a.startsWith('iot'))return iotAction(a,id);
+ if(['rename','toggle','offline','live','ping'].includes(a)&&!canOperate(d))return;
+ if(['remove','unpair'].includes(a)&&deviceRole(d)!=='owner')return;
  if(country==='KH'&&a.startsWith('aw'))return bankAction(a,id);
  switch(a){
  case 'close':return;
@@ -357,7 +353,7 @@ function action(a,id){
  case 'area':return sheet('Sample location',m.areas.map((v,i)=>item('zone:'+i,'MapPin',v,m.city,'#076ae4',i===s.area?icon('Check'):'')).join(''));
  case 'zone':s.area=+id;save();return render();
  case 'reset':return sheet('Reset this demo?','<p>Restore the original devices, orders and balances for this account.</p>'+primary('resetNow','Reset demo'));
- case 'resetNow':s=seed();initUsage();initBank();views=[];return go('home','',true);
+ case 'resetNow':s=seed();resetDevices();initUsage();initBank();views=[];return go('home','',true);
  case 'edit':return sheet('Choose eight apps','<form id="edit">'+Object.keys(mini).map(k=>`<label class="consent"><input name="${k}" type="checkbox" ${s.shortcuts.includes(k)?'checked':''}>${mini[k][0]}</label>`).join('')+'<button class="primary">Save shortcuts</button></form>');
  case 'receipt':return usageReceipt(id);
  case 'vend':return simulateUsage(id);
@@ -366,9 +362,9 @@ function action(a,id){
  case 'scan':return scan();
  case 'gps':{let list=s.devices.filter(d=>d.type==='gps');return list.length===1?go('device',list[0].id):go('gps')}
  case 'rename':return sheet('Rename device',`<form id="rename"><label>Device name<input name="title" required maxlength="32" value="${esc(d.name)}"></label><button class="primary">Save name</button></form>`);
- case 'remove':return sheet('Remove '+d.name+'?',primary('unpair:'+id,'Confirm removal'));
- case 'unpair':s.devices=s.devices.filter(v=>v!==d);record('Device removed',d.name);views=[];return go('devices','',true);
- case 'offline':d.online=!d.online;record(d.name,d.online?'Online':'Offline');return render();
+ case 'remove':return sheet('Remove '+d.name+'?',(d.shares.length?'<p>'+tr('Removing this device ends all shared access.')+'</p>':'')+primary('unpair:'+id,'Confirm removal'));
+ case 'unpair':if(!dropDevice(d))return;saveDevices();record('Device removed',d.name);views=[];return go('devices','',true);
+ case 'offline':d.online=!d.online;storeDeviceBook();record(d.name,d.online?'Online':'Offline');return render();
  case 'live':
  if(playing){clearInterval(playing.timer);playing=null}
  else if(d.online){playing={id,timer:setInterval(()=>{if(!dlg.open&&!document.hidden)action('ping',id)},4500)}}
@@ -378,7 +374,7 @@ function action(a,id){
  if(!d.online)return toast('Device is offline. Reconnect in device settings.');
  if(a==='ping'){d.trips??=[m.areas[d.point],m.areas[2],m.areas[1]];d.point=(d.point+1)%3;d.trips.unshift(m.areas[d.point]);d.trips=d.trips.slice(0,5);record(d.name,position(d))}
  else{d.active=!d.active;record(d.name,d.type==='lock'?(d.active?'Locked':'Unlocked'):(d.active?'On':'Off'))}
- return render();
+ storeDeviceBook();return render();
  case 'filter':filter=id;document.querySelectorAll('.chips button').forEach(el=>el.classList.toggle('selected',el.dataset.do==='filter:'+id));$('#results').innerHTML=results();localize($('#results'));return;
  case 'clear':filter='All';query='';return render();
  case 'save':s.saved=s.saved.includes(+id)?s.saved.filter(i=>i!==+id):[...s.saved,+id];save();return render();
@@ -451,12 +447,12 @@ document.addEventListener('submit',e=>{
  case 'awForm':if(country==='KH')return bankForm(e.target,f);return;
  case 'auth':return sign(f);
  case 'vend':return completeUsage(e.target,Number(f.units));
- case 'pair':{
- const id=f.board.trim().toUpperCase();
- if(!/^[A-Z0-9-]{5,24}$/.test(id)||!f.title.trim())return fail('Enter a name and a board ID with 5–24 letters, digits or hyphens.');
- if(s.devices.some(d=>d.id===id))return fail('This device is already paired.');
- s.devices.push({id,custom:true,name:f.title.trim(),type:f.type,online:true,battery:100,life:100,active:true,point:s.area,trips:[area()]});record('Device paired',f.title);dlg.close();return go('device',id)}
- case 'rename':if(!f.title.trim())return fail('Enter a name.');Object.assign(s.devices.find(d=>d.id===arg),{name:f.title.trim(),custom:true});break;
+ case 'pair':case 'iotKey':case 'iotSearch':case 'iotInvite':return iotForm(e.target,f);
+ case 'rename':{
+   const d=s.devices.find(d=>d.id===arg);if(!canOperate(d))return;
+   if(!f.title.trim())return fail('Enter a name.');
+   Object.assign(d,{name:f.title.trim(),custom:true});storeDeviceBook();break;
+ }
  case 'edit':if(Object.keys(f).length!==8)return fail('Choose exactly eight apps.');s.shortcuts=Object.keys(f);save();dlg.close();return go('home');
  case 'transfer':{if(country==='KH')return;let amount=Number(f.amount)/m.scale;if(s.frozen||amount<=0||amount>s.balance||!Number.isInteger(amount))return fail('Check the amount and card status.');s.balance-=amount;s.card+=amount;record('Wallet to card',money(amount));render();return sheet('Transfer complete',`<p>${money(amount)} added to card •• 8302</p><p>Wallet · ${money(s.balance)}<br>Card · ${money(s.card)}</p>${primary('close','Done')}`)}
  case 'delivery':if(!f.address.trim())return fail('Add a delivery address.');pending=f;return go('payment');
@@ -467,4 +463,4 @@ const initialPage=location.hash.slice(2);
 persistLocale(false);
 restore();
 if(params.has('product')&&goods[Number(params.get('product'))]&&/^[A-Z0-9]{1,12}$/.test(params.get('ref')||''))referral={product:Number(params.get('product')),code:params.get('ref')};
-if(params.has('login'))go('login');else {enter();if(location.hash==='#/scan')scan();else if(['usage','cards','wallet','receive'].includes(initialPage))go(initialPage)}
+if(params.has('login'))go('login');else {enter();if(location.hash==='#/scan')scan();else if(['usage','cards','wallet','receive','devices'].includes(initialPage))go(initialPage)}
