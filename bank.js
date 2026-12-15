@@ -2,7 +2,8 @@
 // Cambodia demo only. No bank credentials, network requests or live NFC commands.
 const sampleCards=['8302','4618','5724'];
 const bankPages=['wallet','cards','nfc','ledger','receive'];
-const activeCards=b=>Object.values(b.cards).filter(c=>c.linked);
+const activeCards=b=>Object.values(b.cards).filter(c=>c.linked).sort((a,b)=>(a.position||0)-(b.position||0)||sampleCards.indexOf(a.id)-sampleCards.indexOf(b.id));
+const cardLabel=c=>c.nickname?c.nickname+' · •• '+c.id:cardName(c.id);
 const cardName=id=>'SAAT NFC •• '+id;
 const makeCard=id=>({id,linked:true,disabled:false,balance:0,perTap:10000,daily:20000});
 const bankDay=at=>Math.floor((at+7*3600000)/86400000);
@@ -30,6 +31,9 @@ function initBank(){
    const credit=Math.min(20000,s.balance);
    bankEntry(b,'',s.balance-credit,'opening','Asia Weiluy',start);
    bankEntry(b,c.id,funded,'opening',cardName(c.id),start+1000);
+   // Give new trial sessions two cards to swipe between. Existing accounts keep their cards.
+   const second=b.cards['5724']=makeCard('5724');
+   bankEntry(b,second.id,5000,'opening',cardName(second.id),start+2000);
    const incoming=now-3600000;
    const events=[...history,{at:incoming}].sort((a,b)=>a.at-b.at);
    for(const r of events){
@@ -72,10 +76,13 @@ function applyBank(b,op,at=Date.now()){
  if(error)return error;
  const {kind,card='',amount,detail,receipt}=op,c=b.cards[card];
  switch(kind){
- case 'link':
+ case 'link':{
+   const position=1+Math.max(0,...activeCards(b).map(x=>x.position||0));
    if(!c)b.cards[card]=makeCard(card);
    else Object.assign(c,{linked:true,disabled:false});
+   b.cards[card].position=position;
    break;
+ }
  case 'limits':Object.assign(c,{perTap:op.perTap,daily:op.daily});break;
  case 'enable':case 'disable':c.disabled=kind==='disable';break;
  case 'unlink':{
@@ -105,7 +112,7 @@ function bankLine(row){
 }
 function bankHistory(id='',full=false){
  const b=s.bank,list=b.log.filter(x=>x.card===id&&(!full||filter==='All'||(filter==='Money in'?x.delta>0:x.delta<0)));
- const head=full?`<div class="awSub">${id?cardName(id):'Asia Weiluy · '+b.account}</div><div class="chips">${['All','Money in','Money out'].map(k=>btn('awFilter:'+k,tr(k),filter===k?'selected':'')).join('')}</div>`:
+ const head=full?`<div class="awSub">${id?esc(cardLabel(b.cards[id])):'Asia Weiluy · '+b.account}</div><div class="chips">${['All','Money in','Money out'].map(k=>btn('awFilter:'+k,tr(k),filter===k?'selected':'')).join('')}</div>`:
  heading(tr(id?'Card transactions':'Wallet transactions'),list.length?'ledger:'+id:'',tr('View all'));
  return head+`<div class="awRows">${list.length?(full?list:list.slice(0,4)).map(bankLine).join(''):`<p class="awEmpty">${tr('No transactions yet.')}</p>`}</div>`;
 }
@@ -119,14 +126,110 @@ function bankHome(){
  return `<div class="awHome" data-raw>${btn('wallet',icon('Wallet',20)+`<span>Asia Weiluy</span>`,'awOpen')}${b.linked?btn('receive',icon('QrCode',18)+tr('My KHQR'),'awQrLink'):btn('wallet',tr('Link account'),'awQrLink')}</div>`;
 }
 function bankCardRow(c){
- return btn('nfc:'+c.id,`<span class="awMini">${icon('Wifi',16)}</span><span class="grow"><b>${cardName(c.id)}</b><small>${tr(!c.linked?'Unlinked':c.disabled?'Disabled':'Active')}</small></span><strong>${bankMask(c.balance)}</strong>${icon('ChevronRight',16)}`,'row awCardRow');
+ return btn((c.linked?'cards:':'nfc:')+c.id,`<span class="awMini">${icon('Wifi',16)}</span><span class="grow"><b>${esc(cardLabel(c))}</b><small>${c.purpose?esc(c.purpose)+' · ':''}${tr(!c.linked?'Unlinked':c.disabled?'Disabled':'Active')}</small></span><strong>${bankMask(c.balance)}</strong>${icon('ChevronRight',16)}`,'row awCardRow');
 }
-function cardList(compact=false){
- const b=s.bank,live=activeCards(b),old=Object.values(b.cards).filter(c=>!c.linked);
- return (compact?heading(tr('NFC cards'),'awAdd',tr('Link card')):'')+
-   (live.length?`<div class="box">${live.map(bankCardRow).join('')}</div>`:`<div class="awIntro">${icon('CreditCard',32)}<p>${tr('Link an NFC card to pay at SAAT readers.')}</p></div>`)+
-   (!compact?primary('awAdd',tr('Link card'),'ScanLine')+`<p class="note">${tr('Cards belong to your Asia Weiluy account. Each card spends only its own balance.')}</p>`+
-   (old.length?heading(tr('Unlinked cards'))+`<div class="box">${old.map(bankCardRow).join('')}</div>`:'')+btn('wallet',tr('Wallet'),'secondary'):'');
+function walletCards(){
+ const live=activeCards(s.bank);
+ return heading(tr('NFC cards'),'awAdd',tr('Link new card'))+
+   (live.length?`<div class="box">${live.map(bankCardRow).join('')}</div>`:`<div class="awIntro">${icon('CreditCard',32)}<p>${tr('Link an NFC card to pay at SAAT readers.')}</p></div>`);
+}
+function setCardDetails(b,id,name,purpose){
+ const card=b?.cards[id];
+ if(!b?.linked||!card?.linked||typeof name!=='string'||typeof purpose!=='string')return false;
+ name=name.trim();purpose=purpose.trim();
+ if(name.length>28||purpose.length>60)return false;
+ card.nickname=name;card.purpose=purpose;
+ return true;
+}
+function cardFace(c){
+ const status=!c.linked?'Unlinked':c.disabled?'Disabled':'Active';
+ const label=`<span class="grow"><strong dir="auto">${esc(c.nickname||tr('My card'))}</strong><small dir="auto">${esc(c.purpose||(c.linked?tr('Add a purpose'):''))}</small></span>`;
+ return `<section class="awHero awPlastic ${status==='Active'?'':'awOff'}" data-id="${c.id}">
+  <div class="between"><b>SAAT <span>NFC</span></b><span class="awLinked">${tr(status)}</span></div>
+  ${c.linked?btn('awEdit:'+c.id,label+icon('Pencil',17),'awRename',tr('Edit card details')+' · '+cardLabel(c)):label}
+  <div class="awCaption">${tr('Card balance')} ${ib('awHide',bankHidden?'Eye':'EyeOff',tr(bankHidden?'Show balance':'Hide balance'),'awEye')}</div>
+  <strong class="awMoney">${bankMask(c.balance)}</strong>
+  <div class="between awAccount"><span>Asia Weiluy · •••• ${c.id}</span>${icon('Wifi',25)}</div></section>`;
+}
+function cardTools(c){
+ if(!c)return `<p class="awSub">${tr('Scan the QR on a SAAT NFC card to link it to Asia Weiluy.')}</p>`;
+ const spent=spentToday(s.bank,c.id),id=c.id;
+ return `<form id="cardDetails" data-id="${id}" hidden>
+   <label>${tr('Card name')}<input name="nickname" maxlength="28" autocomplete="off" placeholder="${tr('My card')}" value="${esc(c.nickname||'')}"></label>
+   <label>${tr('Purpose')}<input name="purpose" maxlength="60" autocomplete="off" placeholder="${tr('e.g. Water refills')}" value="${esc(c.purpose||'')}"></label>
+   <div class="between">${btn('awCancelEdit',tr('Cancel'),'secondary')}<button class="primary">${tr('Save')}</button></div>
+  </form>
+  <div class="awActions">
+  ${awButton('awTopUpInfo:'+id,'CirclePlus','How to top up')}${awButton('awTap:'+id,'SmartphoneNfc','Reader demo')}${awButton('awLimits:'+id,'SlidersHorizontal','Limits')}${awButton('awToggle:'+id,c.disabled?'LockKeyholeOpen':'LockKeyhole',c.disabled?'Enable':'Disable')}</div>
+  <div class="awMeter"><div class="between"><b>${tr('Spent today')}</b><span>${bankMask(spent)} / ${bankAmount(c.daily)}</span></div>
+  <progress value="${Math.min(c.daily,spent)}" max="${c.daily}"></progress>
+  <small>${tr('Per payment')} · ${bankAmount(c.perTap)}</small></div>
+  ${bankHistory(id)}${btn('awRemove:'+id,icon('Unplug',18)+tr('Unlink card'),'awRemove')}`;
+}
+function cardDeck(b){
+ const cards=activeCards(b),old=Object.values(b.cards).filter(c=>!c.linked);
+ const current=arg==='add'?null:cards.find(c=>c.id===arg)||cards[0];
+ return `<div class="awDeck" data-selected="${current?.id||'add'}" role="region" aria-label="${tr('NFC cards')}">
+   <div class="awRail">
+    <section class="awNew" data-id="add">${btn('awAdd',icon('ScanLine',36)+`<strong>${tr('Link new card')}</strong><small>${tr('Scan QR')}</small>`)}</section>
+    ${cards.map(cardFace).join('')}
+   </div>
+   <div class="awPicker">${ib('awPrev','ChevronLeft',tr('Previous card'))}<div class="awDots">${[null,...cards].map(c=>btn('awSlide:'+(c?.id||'add'),c?'':icon('Plus',16),'awDot',c?cardLabel(c):tr('Show new card option'))).join('')}</div>${ib('awNext','ChevronRight',tr('Next card'))}</div>
+   <div class="between awCounter"><span aria-live="polite"></span>${btn('awAdd',icon('ScanLine',17)+tr('Link new card'),'link')}</div>
+   <div class="awTools">${cardTools(current)}</div>
+  </div>${old.length?heading(tr('Unlinked cards'))+`<div class="box">${old.map(bankCardRow).join('')}</div>`:''}
+  ${btn('wallet',tr('Wallet'),'secondary')}`;
+}
+function mountCardDeck(){
+ const root=$('.awDeck');
+ if(!root)return;
+ const rail=root.querySelector('.awRail'),slides=Array.from(rail.children),dots=root.querySelectorAll('.awDot');
+ const prev=root.querySelector('[data-do="awPrev"]'),next=root.querySelector('[data-do="awNext"]');
+ let index=slides.findIndex(el=>el.dataset.id===root.dataset.selected);
+ function select(i){
+   if(!slides[i])return;
+   const changed=i!==index;
+   index=i;arg=slides[i].dataset.id;
+   slides.forEach((el,j)=>{el.inert=j!==i;dots[j].setAttribute('aria-pressed',String(i===j))});
+   prev.disabled=!i;next.disabled=i===slides.length-1;
+   root.querySelector('.awPicker').hidden=slides.length===1;
+   root.querySelector('.awCounter').hidden=i===0;
+   root.querySelector('.awCounter span').textContent=i+' / '+(slides.length-1)+' · '+tr(slides.length>2?'Swipe to switch':'Swipe right to add');
+   if(changed)root.querySelector('.awTools').innerHTML=cardTools(s.bank.cards[arg]);
+ }
+ function move(i){
+   if(!slides[i])return;
+   rail.scrollTo({left:i*rail.clientWidth,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+ }
+ select(index);rail.scrollLeft=index*rail.clientWidth;
+ rail.onscroll=()=>{
+   const i=Math.round(rail.scrollLeft/rail.clientWidth);
+   if(i!==index)select(i);
+ };
+ root.addEventListener('click',e=>{
+   const button=e.target.closest('.awPicker button');if(!button)return;
+   e.stopPropagation();
+   move(button===prev?index-1:button===next?index+1:Array.from(dots).indexOf(button));
+ });
+ rail.onkeydown=e=>{
+   if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();move(index+(e.key==='ArrowRight'?1:-1))}
+ };
+ // Touch uses native horizontal scroll snapping. Allow mouse drags in desktop previews.
+ let start=null,dragging=false;
+ rail.onpointerdown=e=>{
+   if(e.pointerType!=='mouse'||e.button!==0)return;
+   dragging=false;start=e.clientX;
+ };
+ rail.onpointermove=e=>{
+   if(start===null||!(e.buttons&1))return;
+   if(Math.abs(e.clientX-start)>8&&!dragging){dragging=true;rail.setPointerCapture(e.pointerId)}
+ };
+ rail.onpointerup=e=>{
+   if(start!==null&&dragging&&Math.abs(e.clientX-start)>38)move(index+(e.clientX>start?-1:1));
+   start=null;
+ };
+ rail.onpointercancel=()=>{start=null;dragging=false};
+ rail.addEventListener('click',e=>{if(dragging&&e.detail){e.stopPropagation();e.preventDefault()}dragging=false},true);
 }
 function bankPage(){
  const b=s.bank,c=b.cards[arg],t=tr;
@@ -142,8 +245,8 @@ function bankPage(){
    </section>
    <div class="awActions">${awButton('receive','QrCode','My KHQR')}${awButton('ledger','History','History')}${awButton('cards','CreditCard','Cards')}${awButton('awAccount','UserRound','Account')}</div>
    <p class="note awNote">${t('Wallet payments and transfers are unavailable in SAAT.')}</p>
-   ${cardList(true)}${bankHistory()}`;
- }else if(page==='cards')body=cardList();
+   ${walletCards()}${bankHistory()}`;
+ }else if(page==='cards')body=cardDeck(b);
  else if(page==='ledger')body=bankHistory(arg,true);
  else if(page==='receive'){
    body=`<div class="awReceive">
@@ -155,20 +258,7 @@ function bankPage(){
    </div><a class="secondary awSave" download="SAAT-demo-KHQR.png" href="${demoCodes[b.account]}">${icon('QrCode',19)}${t('Save demo QR')}</a>
    ${primary('awCredit',t('Simulate incoming payment'),'CirclePlus')}`;
  }else if(page==='nfc'&&c){
-   const spent=spentToday(b,arg),status=!c.linked?'Unlinked':c.disabled?'Disabled':'Active';
-   body=`<section class="awHero awPlastic ${status==='Active'?'':'awOff'}">
-   <div class="between"><b>SAAT <span>NFC</span></b><span class="awLinked">${t(status)}</span></div>
-   <div class="awCaption">${t('Card balance')}${ib('awHide',bankHidden?'Eye':'EyeOff',t(bankHidden?'Show balance':'Hide balance'),'awEye')}</div>
-   <strong class="awMoney">${bankMask(c.balance)}</strong>
-   <div class="between awAccount"><span>Asia Weiluy · •••• ${c.id}</span>${icon('Wifi',25)}</div></section>`;
-   if(c.linked)body+=`<div class="awActions">
-   ${awButton('awTopUpInfo:'+arg,'CirclePlus','How to top up')}${awButton('awTap:'+arg,'SmartphoneNfc','Reader demo')}${awButton('awLimits:'+arg,'SlidersHorizontal','Limits')}${awButton('awToggle:'+arg,c.disabled?'LockKeyholeOpen':'LockKeyhole',c.disabled?'Enable':'Disable')}</div>
-   <div class="awMeter"><div class="between"><b>${t('Spent today')}</b><span>${bankMask(spent)} / ${bankAmount(c.daily)}</span></div>
-   <progress value="${Math.min(c.daily,spent)}" max="${c.daily}"></progress>
-   <small>${t('Per payment')} · ${bankAmount(c.perTap)}</small></div>
-   <p class="note">${t('At a SAAT reader, only this card balance is used.')}</p>`;
-   body+=bankHistory(arg)+btn('cards',t('NFC cards'),'secondary')+
-     (c.linked?btn('awRemove:'+arg,icon('Unplug',18)+t('Unlink card'),'awRemove'):primary('awAdd',t('Link card'),'ScanLine'));
+   body=cardFace(c)+bankHistory(c.id)+btn('cards',t('NFC cards'),'secondary')+primary('awAdd',t('Link new card'),'ScanLine');
  }
  return `<section class="aw" data-raw>${body}${awNote()}</section>`;
 }
@@ -194,7 +284,7 @@ function confirmBank(){
  const error=applyBank(b,op);
  if(error)return toast(error);
  record(bankLabels[op.kind],(op.card?cardName(op.card):'Asia Weiluy')+(op.amount?' · '+money(op.amount):''));
- if(op.kind==='link')go('nfc',op.card);
+ if(op.kind==='link')go('cards',op.card);
  else if(op.kind==='unlink')go('cards','',true);
  else if(op.kind==='credit')go('wallet','',true);
  else render();
@@ -206,7 +296,7 @@ function confirmBank(){
 function cardScanResult(id){
  const b=s.bank;
  if(!b.linked)return go('cards');
- if(b.cards[id]?.linked)return go('nfc',id);
+ if(b.cards[id]?.linked)return go('cards',id);
  bankPrompt({kind:'link',card:id},'Link card',
   usageDetail('Card',cardName(id))+usageDetail('Asia Weiluy',b.account)+
   `<p>${tr('This card starts at zero. Top up outside SAAT before using it at a reader.')}</p>`);
@@ -222,12 +312,15 @@ function bankAction(a,id){
  case 'awHide':bankHidden=!bankHidden;return render();
  case 'awAccount':return bankSheet('Asia Weiluy',detail('Linked',b.account)+`<p>${t('Cards belong to your Asia Weiluy account. Each card spends only its own balance.')}</p>`+btn('awDisconnect',t('Disconnect from SAAT'),'secondary'));
  case 'awDisconnect':return bankPrompt({kind:'disconnect'},'Disconnect from SAAT',`<p>${t('Your balances and cards stay with Asia Weiluy. Link again to view them in SAAT.')}</p>`);
- case 'awAdd':{
-   const choices=sampleCards.filter(x=>!b.cards[x]?.linked);
-   return bankSheet('Link card',`<p>${t('Scan the QR on a SAAT NFC card to link it to Asia Weiluy.')}</p>${primary('scan',t('Scan QR'),'ScanLine')}`+
-     (choices.length?`<h3>${t('Try a sample card')}</h3>${choices.map(x=>btn('awSample:'+x,`<img width="62" height="62" src="${demoCodes[x]}" alt=""><span class="grow"><b>${cardName(x)}</b><small>${t('Read sample QR')}</small></span>${icon('ScanLine')}`,'row')).join('')}`:''));
+ case 'awAdd':return scan('card');
+ case 'awEdit':{
+   const form=$('#cardDetails');
+   if(!form||form.dataset.id!==id||!c?.linked)return;
+   form.hidden=false;form.elements.nickname.focus();form.elements.nickname.select();return;
  }
- case 'awSample':return readSampleCard(id);
+ case 'awCancelEdit':{
+   const form=$('#cardDetails');if(form){form.reset();form.hidden=true;$('main').scrollTop=0}return;
+ }
  case 'awFilter':filter=id;return render();
  case 'awEntry':{
    const x=b.log.find(e=>e.id===id);if(!x)return;
@@ -240,7 +333,7 @@ function bankAction(a,id){
    return bankSheet('How to top up',detail('Card',cardName(id))+`<p>${t('Complete your card top-up outside SAAT with Asia Weiluy. SAAT only shows the updated card balance.')}</p>`+primary('close',t('Done')));
  case 'awTap':
    if(!c?.linked||c.disabled)return toast('Card disabled. Enable it first.');
-   return bankSheet('SAAT NFC reader',`<p>${cardName(id)} · ${money(c.balance)}</p>`+stationCodes.map((code,i)=>i===4?'':item('awReader:'+code,'SmartphoneNfc',t(stations[i][0]),t(stations[i][7]))).join(''));
+   return bankSheet('SAAT NFC reader',`<p>${esc(cardLabel(c))} · ${money(c.balance)}</p>`+stationCodes.map((code,i)=>i===4?'':item('awReader:'+code,'SmartphoneNfc',t(stations[i][0]),t(stations[i][7]))).join(''));
  case 'awReader':return simulateUsage(id,arg);
  case 'awCredit':return bankSheet('Simulate incoming payment',detail('Asia Weiluy',b.account)+form('credit',field('amount','Amount',20000)));
  case 'awToggle':return bankPrompt({kind:c.disabled?'enable':'disable',card:id},c.disabled?'Enable card':'Disable card',
@@ -250,16 +343,6 @@ function bankAction(a,id){
     detail('Card',cardName(id))+detail('Return to wallet',money(c.balance))+detail('New wallet balance',money(b.balance+c.balance))+
     `<p>${t('All remaining funds return to your wallet. The card stops working and its history stays available.')}</p>`);
  }
-}
-async function readSampleCard(id){
- const b=s.bank,account=key();
- try{
-   const image=new Image();image.src=demoCodes[id];await image.decode();
-   const result=resolveQR(await decodeQR(image,qrReader()),s,country);
-   if(s.bank!==b||key()!==account||!['nfc','wallet','cards'].includes(page)||dlg.open)return;
-   if(result.kind==='card'&&result.id===id)return cardScanResult(result.id);
- }catch{}
- toast('Unknown card.');
 }
 function bankForm(el,f){
  if(!dlg.open||el!==dlg.querySelector('#awForm'))return;
@@ -281,13 +364,27 @@ function machinePaymentOptions(){
  const cards=activeCards(b).filter(c=>!c.disabled);
  return `<label>${tr('Payment')}<select name="paySource">
   <option value="">${tr('External KHQR')}</option>
-  ${cards.map(c=>`<option value="${c.id}">${tr('Reader demo')} · ${cardName(c.id)} · ${money(c.balance)}</option>`).join('')}
+  ${cards.map(c=>`<option value="${c.id}">${tr('Reader demo')} · ${esc(cardLabel(c))} · ${money(c.balance)}</option>`).join('')}
  </select></label>`;
 }
 
 
 // Cambodia-only language entries.
 for(const line of `My KHQR|KHQR របស់ខ្ញុំ
+Link new card|ភ្ជាប់កាតថ្មី
+My card|កាតរបស់ខ្ញុំ
+Edit card details|កែព័ត៌មានកាត
+Card name|ឈ្មោះកាត
+Purpose|គោលបំណង
+Add a purpose|បន្ថែមគោលបំណង
+e.g. Water refills|ឧ. ចាក់ទឹក
+Save|រក្សាទុក
+Card details saved|បានរក្សាទុកព័ត៌មានកាត
+Previous card|កាតមុន
+Next card|កាតបន្ទាប់
+Show new card option|បង្ហាញជម្រើសភ្ជាប់កាតថ្មី
+Swipe right to add|អូសទៅស្តាំដើម្បីបន្ថែម
+Swipe to switch|អូសដើម្បីប្តូរកាត
 History|ប្រវត្តិ
 Account|គណនី
 How to top up|របៀបបញ្ចូលប្រាក់

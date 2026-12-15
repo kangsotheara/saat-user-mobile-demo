@@ -73,3 +73,39 @@
  .aw .heading h2{font-size:1rem}
 }
 
+
+/* Swipeable NFC cards */
+.awDeck [hidden]{display:none}
+.awRail{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;scrollbar-width:none;user-select:none;-webkit-user-select:none;border-radius:24px}
+.awRail::-webkit-scrollbar{display:none}
+.awRail>section{flex:0 0 100%;min-width:0;scroll-snap-align:start;scroll-snap-stop:always;box-shadow:none;min-height:226px}
+.awPlastic[data-id="4618"]{background:radial-gradient(ellipse at right top,#8273dc,transparent 55%),linear-gradient(120deg,#211663,#4331a0)}
+.awPlastic[data-id="5724"]{background:radial-gradient(ellipse at right top,#279ffc,transparent 55%),linear-gradient(120deg,#112256,#104699)}
+.awPlastic .awCaption{margin-top:7px}
+.awPlastic .awAccount{margin-top:10px}
+.awRename{width:100%;text-align:left;margin-top:9px;gap:12px;min-height:48px}
+.awRename strong,.awRename small{display:block;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
+.awRename strong{font-size:1.18rem}
+.awRename small{color:#ebf7ff;margin-top:1px;font-size:.86rem}
+.awRename svg{box-sizing:content-box;padding:9px;background:#ffffff25;border-radius:50%}
+.awNew{display:flex;background:#f3f8ff;color:#1359c4;border:2px dashed #8bb5f4;border-radius:24px}
+.awNew button{flex:1;flex-direction:column;font-size:1.16rem}
+.awNew small{color:#48648c}
+.awPicker,.awDots{display:flex;align-items:center;justify-content:center}
+.awPicker{gap:16px;margin:5px auto 0}
+.awPicker .round{background:transparent;color:#174989;width:44px;height:44px}
+.awPicker button:disabled{opacity:.22}
+.awDot{height:42px;width:30px;color:#47618c}
+.awDot:first-child svg{padding:2px;border-radius:50%;background:#e3edff}
+.awDot:not(:first-child):before{content:'';width:8px;height:8px;border-radius:8px;background:#bac9dc;transition:width .2s}
+.awDot[aria-pressed=true]:before,.awDot:first-child[aria-pressed=true] svg{width:21px;background:#1462dc;color:white}
+.awCounter{font-size:.81rem;color:#536985;min-height:40px;border-bottom:1px solid #e9eff6;padding-bottom:5px}
+.awCounter button{min-height:40px;flex:none}
+#cardDetails{padding:12px 14px 15px;background:#f5f8fd;border-radius:16px;margin-top:10px}
+#cardDetails label{margin:4px 0 10px}
+#cardDetails input{font-size:16px}
+#cardDetails button{margin-top:4px;min-height:44px}
+.uq-bottom .awSamples{margin-top:12px;gap:8px;font-size:.82rem;color:#e4f5ff}
+.uq-bottom .awSamples button{padding:5px 10px;min-height:44px;font-size:.86rem;gap:5px;border-radius:14px}
+.awSamples img{border-radius:4px}
+@container(max-width:365px){.awCounter,.awCounter .link{font-size:.78rem}.awCounter{gap:3px}.uq-bottom .awSamples{gap:5px}.uq-bottom .awSamples button{padding:4px 7px}}

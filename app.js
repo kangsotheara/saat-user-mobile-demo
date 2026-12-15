@@ -111,10 +111,10 @@ function addDevice(scan){
  <label>Device name<input name="title" maxlength="32" required placeholder="My car" value="${esc(title)}"></label>
  <label class="consent"><input type="checkbox" required>I own this device or have permission to pair it.</label><button class="primary">${linked?qrText('activate'):'Register device'}</button></form>`)
 }
-function scan(){
+function scan(context=''){
  if(page==='scan')return;
  if(location.hash!=='#/scan')history.pushState(null,'','#/scan');
- go('scan')
+ go('scan',context)
 }
 window.addEventListener('hashchange',()=>{
  if(page==='scan'&&location.hash!=='#/scan')back();
@@ -308,6 +308,7 @@ function render(){
  const body=content();
  app.innerHTML=header()+`<main class="${page==='home'?'wide':''}">${page!=='home'?`<div class="pageTitle">${ib('back','ChevronLeft','Back')}<h1 ${page==='device'&&s.devices.find(d=>d.id===arg)?.custom?'data-raw':''}>${esc(title)}</h1>${['market','product'].includes(page)?cartBtn():''}</div>`:''}${body}</main>${nav()}`
  localize(app)
+ if(page==='cards'&&country==='KH')mountCardDeck();
  $('main').scrollTop=previousScroll;
  if($('.nearbyStrip'))$('.nearbyStrip').scrollLeft=previousStrip;
  const active=$('nav .current');
@@ -442,6 +443,11 @@ document.addEventListener('input',e=>{
 document.addEventListener('submit',e=>{
  e.preventDefault();const f=Object.fromEntries(new FormData(e.target));
  switch(e.target.getAttribute('id')){
+ case 'cardDetails':{
+   const id=e.target.dataset.id;
+   if(country!=='KH'||page!=='cards'||arg!==id||e.target!==$('#cardDetails')||!setCardDetails(s.bank,id,f.nickname,f.purpose))return;
+   save();render();$('main').scrollTop=0;return toast('Card details saved');
+ }
  case 'awForm':if(country==='KH')return bankForm(e.target,f);return;
  case 'auth':return sign(f);
  case 'vend':return completeUsage(e.target,Number(f.units));
