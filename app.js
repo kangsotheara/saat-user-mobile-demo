@@ -39,12 +39,11 @@ const money=n=>(n*m.scale).toLocaleString(({en:'en-US',vi:'vi-VN',km:'km-KH',lo:
 const area=()=>m.areas[s.area];
 const city=()=>area()+', '+m.city;
 const count=()=>Object.values(s.cart).reduce((a,b)=>a+b,0);
-const total=()=>Object.entries(s.cart).reduce((t,[i,n])=>t+n*goods[i][2],0);
 const online=d=>`<span class="status ${d.online?'':'offline'}">${d.online?'Online':'Offline'}</span>`;
 const cartBtn=()=>btn('cart',icon('ShoppingCart')+(count()?`<sup>${count()}</sup>`:''),'round','Cart');
 const tabs=[['home','House','Home'],['nearby','MapPin','Nearby'],['scan','ScanLine','Scan'],['market','ShoppingBag','Market'],['profile','UserRound','Profile']];
 function nav(){
- const section=['product','cart','checkout','payment','orders','order'].includes(page)?'market':['saved','station'].includes(page)?'nearby':page==='usage'?'profile':page;
+ const section=['product','cart','checkout','payment','orders','order'].includes(page)?'market':['saved','station'].includes(page)?'nearby':['usage','addresses'].includes(page)?'profile':page;
  return `<nav>${tabs.map(([a,n,t])=>btn(a,`<span>${icon(n,23)}</span>${t}`,a==='scan'?'scan':section===a?'current':'')).join('')}</nav>`
 }
 function header(){
@@ -79,7 +78,7 @@ function profile(){
  return `<section class="box"><div class="row"><span class="avatar big">${esc(member(phone)?.[1][0]||'S')}</span><div><h2>${esc(member(phone)?.[1]||tr('SAAT customer'))}</h2><small>${phone==='demo'?'Trial account':m.code+' ••• '+(member(phone)?.[2]||phone).slice(-3)} · ${m.name}</small></div></div>
  ${item('login','LogOut',phone==='demo'?'Sign in or create account':'Sign out','Try the Business app login flow')}
  ${item('country','Globe','Country',m.name+' · '+m.unit)}${item('language','Languages','Language',languageNames[lang])}${item('area','MapPin','Demo location',city())}</section>
- <div class="box">${item('usage','ReceiptText','Machine usage','', '#1769ed')}${['devices','orders','wallet','cards','refer','saved','activity'].map(k=>item(k,mini[k][1],mini[k][0],'',mini[k][2])).join('')}</div>
+ <div class="box">${item('addresses','MapPinned','Address book','', '#068574')}${item('usage','ReceiptText','Machine usage','', '#1769ed')}${['devices','orders','wallet','cards','refer','saved','activity'].map(k=>item(k,mini[k][1],mini[k][0],'',mini[k][2])).join('')}</div>
  ${btn('reset','Reset demo data','secondary')}<p class="note">Customer demo · Fictional data. No live orders, payments, SMS or device commands.</p>`
 }
 function position(d){return m.areas[d.point%3]+', '+m.city}
@@ -110,7 +109,7 @@ function scan(context=''){
 }
 window.addEventListener('hashchange',()=>{
  if(page==='scan'&&location.hash!=='#/scan')back();
- else if(['usage','cards','wallet','receive','devices'].includes(location.hash.slice(2))&&!authPages.includes(page)&&!dlg.open)go(location.hash.slice(2));
+ else if(['usage','cards','wallet','receive','devices','addresses','market','orders'].includes(location.hash.slice(2))&&!authPages.includes(page)&&!dlg.open)go(location.hash.slice(2));
  else if(location.hash==='#/scan'&&!authPages.includes(page)&&!dlg.open)scan();
 });
 // Vending locations and merchandise
@@ -160,32 +159,15 @@ function station(ref){
 const group=i=>[3,4,7].includes(i)?'Devices':i===1?'Food':'Household';
 function productCard(i){
  const [name,pic,price]=goods[i];
- return `<div class="product">${btn('product:'+i,`${img(pic)}<b>${name}</b><strong>${money(price)}</strong>`,'productBody')}${ib('plus:'+i,'Plus','Add '+name+' to cart','quick')}</div>`
+ return `<div class="product">${btn('product:'+i,`${img(pic)}<b>${name}</b><strong>${shopPrice(price)}</strong>`,'productBody')}${ib('plus:'+i,'Plus','Add '+name+' to cart','quick')}</div>`
 }
 const step=(i,n)=>`<div class="step">${ib('minus:'+i,n===1&&i!=='qty'?'Trash2':'Minus','Decrease quantity','')}${n}${ib('plus:'+i,'Plus','Increase quantity','')}</div>`;
 function product(i){
  let [name,pic,price,desc]=goods[i];
- return `<div class="largePic">${img(pic)}</div><h1>${name}</h1><h2 class="blue">${money(price)}</h2><p>${desc}</p>${referral?.product==i?'<p class="notice">Referral applied · '+esc(referral.code)+'</p>':''}
+ return `<div class="largePic">${img(pic)}</div><h1>${name}</h1><h2 class="blue">${shopPrice(price)}</h2><p>${desc}</p>${referral?.product==i?'<p class="notice">Referral applied · '+esc(referral.code)+'</p>':''}
  <div class="between"><b>Quantity</b>${step('qty',quantity)}</div>
- ${primary('buy:'+i,'Add to cart · '+money(price*quantity),'ShoppingCart')}
+ ${primary('buy:'+i,'Add to cart · '+shopPrice(price,quantity),'ShoppingCart')}
  ${btn('share:'+i,icon('Share2',18)+'Refer this product','secondary')}`
-}
-function basket(edit=false){
- return `<div class="box">${Object.entries(s.cart).map(([i,n])=>`<div class="row">${img(goods[i][1])}<div class="grow"><b>${goods[i][0]}</b><small>${n} × ${money(goods[i][2])}</small></div>${edit?step(i,n):money(goods[i][2]*n)}</div>`).join('')}<div class="row"><b>Total</b><b class="push">${money(total())}</b></div></div>`
-}
-function checkout(){
- return basket()+`<form id="delivery"><label>Delivery area<select name="zone">${m.areas.map((a,i)=>`<option value="${i}" ${i===s.area?'selected':''}>${a}</option>`).join('')}</select></label><label>Sample address<input name="address" required maxlength="80" value="${({en:'12, Market Street',km:'ផ្ទះលេខ ១២ ផ្លូវផ្សារ',vi:'12 Đường Chợ',lo:'ເຮືອນເລກ 12 ຖະໜົນຕະຫຼາດ'})[lang]}"></label><label>Demo phone<input name="mobile" type="tel" pattern="[0-9]{8,11}" required value="012345678"></label><p class="note">Free demo delivery · Use fictional details only.</p><button class="primary">Review payment · ${country==='KH'?tr('External KHQR'):m.pay}</button></form>`
-}
-let pending;
-function payment(){
- return `<div class="box padded"><h2>${country==='KH'?tr('External KHQR'):m.pay} · Simulation</h2><div class="scanner">${icon('QrCode',90)}</div><h1>${money(total())}</h1><p><span data-raw>${esc(pending.address)}</span>, ${m.areas[pending.zone]}<br>${pending.mobile}</p><small>No money will move. This is a sample QR.</small></div>${basket()}${primary('pay',country==='KH'?tr('Simulate external payment'):'Simulate successful payment','CircleCheck')}${btn('cancelpay','Cancel payment','secondary')}`
-}
-const stages=['Paid','Packed','Out for delivery','Delivered'];
-function orderRow(o){return item('order:'+o.id,'Package',o.id+' · '+money(o.sum),stages[o.step]+' · '+o.items.map(([i,n])=>goods[i][0]+' × '+n).join(', '))}
-function order(o){
- return `<div class="box padded"><h2>${o.id}</h2><p><span data-raw>${esc(o.address)}</span> · ${m.areas[o.zone]}</p>${o.items.map(([i,n])=>`<div class="row">${img(goods[i][1])}${goods[i][0]} × ${n}</div>`).join('')}<b>${o.payment||m.pay} · ${money(o.sum)}</b>${o.ref?'<p>Referral · '+esc(o.ref)+'</p>':''}</div>
- ${heading('Delivery status')}<div class="box">${stages.map((t,i)=>`<div class="row ${i<=o.step?'green':'muted'}">${icon(i<=o.step?'CircleCheck':'Clock',19)}${t}</div>`).join('')}</div>
- ${o.step<3?primary('advance:'+o.id,'Simulate next update','Truck'):o.items.some(([i])=>group(+i)==='Devices')?primary('add','Register a device','Cpu'):primary('market','Continue shopping')}`
 }
 const code=()=>phone==='demo'?'DARA24':'SAAT'+country+'26';
 function share(i){
@@ -195,7 +177,7 @@ function share(i){
 function referrals(){
  return `<div class="balance"><div>Referral points · ${code()}</div><h1>${s.referrals.length*100} pts</h1>${s.referrals.length} simulated purchases</div><p>Refer a product to earn 100 demo points per completed friend order.</p>
  ${s.referrals.length?heading('Referral history')+'<div class="box">'+s.referrals.map(i=>item('product:'+i,'Gift',goods[i][0],'+100 points')).join('')+'</div>':''}
- ${heading('Choose a product')}<div class="box">${goods.map(([name,pic,price],i)=>btn('share:'+i,`${img(pic)}<span class="grow"><b>${name}</b><small>${money(price)}</small></span>${icon('Share2',18)}`,'row')).join('')}</div>`
+ ${heading('Choose a product')}<div class="box">${goods.map(([name,pic,price],i)=>btn('share:'+i,`${img(pic)}<span class="grow"><b>${name}</b><small>${shopPrice(price)}</small></span>${icon('Share2',18)}`,'row')).join('')}</div>`
 }
 function wallet(card){
  return `<div class="balance ${card?'purple':''}">${card?'Physical card · •• 8302':'Default wallet · 0123 4567'}<h1>${money(card?s.card:s.balance)}</h1>${card?(s.frozen?'Frozen':'Active'):'Personal balance'}</div>
@@ -249,7 +231,7 @@ function sign(f){
  issue(page,f.pass)
 }
 function enter(number='demo'){
- phone=number;restore();bankReview=null;bankHidden=false;views=[];pending=null;challenge=null;lastPhone='';
+ phone=number;restore();bankReview=null;bankHidden=false;views=[];challenge=null;lastPhone='';
  go('home','',true);
  if(referral){go('product',String(referral.product))}
 }
@@ -272,13 +254,8 @@ function content(){
  case 'saved':return s.saved.length?'<div class="box">'+s.saved.map(stationRow).join('')+'</div>':empty('No saved places yet.','nearby','Find a machine');
  case 'station':return station(arg);
  case 'usage':return usagePage();
- case 'market':return search('Search SAAT Market',['All','Devices','Household','Food'])+btn('orders','View orders','secondary');
  case 'product':return product(+arg);
- case 'cart':return count()?basket(true)+primary('checkout','Checkout')+btn('market','Continue shopping','secondary'):empty('Your cart is empty.','market','Browse products');
- case 'checkout':return checkout();
- case 'payment':return payment();
- case 'orders':return s.orders.length?'<div class="box">'+s.orders.map(orderRow).join('')+'</div>':empty('No orders yet.','market','Explore Market');
- case 'order':return order(s.orders.find(o=>o.id===arg));
+ case 'market':case 'addresses':case 'cart':case 'checkout':case 'payment':case 'orders':case 'order':return shopView();
  case 'refer':return referrals();
  case 'ledger':case 'receive':case 'nfc':case 'cards':case 'wallet':return country==='KH'?bankPage():wallet(page==='cards');
  case 'activity':s.read=true;save();return invitations()+btn('usage',icon('ReceiptText',19)+'Machine usage','usageQuick')+'<div class="box">'+activity()+'</div>';
@@ -286,7 +263,7 @@ function content(){
 }
 function render(){
  disposeScan?.();
- const routed=['usage','cards','wallet','receive','devices'];
+ const routed=['usage','cards','wallet','receive','devices','addresses','market','orders'];
  if(routed.includes(page)&&location.hash!=='#/'+page)history.replaceState(null,'','#/'+page);
  if(!routed.includes(page)&&routed.includes(location.hash.slice(2)))history.replaceState(null,'',location.pathname+location.search);
  const previousScroll=$('main')?.scrollTop || 0;
@@ -297,7 +274,7 @@ function render(){
  }
  if(page==='scan')return mountScan();
  if(authPages.includes(page)){app.innerHTML=auth();localize(app);$('main').scrollTop=previousScroll;return}
- const title={access:'Share device',nfc:'NFC card',ledger:arg?'Card transactions':'Wallet transactions',receive:'My KHQR',usage:'Machine usage',apps:'All mini apps',nearby:'Nearby vending',station:'Machine details',devices:'My devices',device:s.devices.find(d=>d.id===arg)?.name,profile:'Profile',market:'SAAT Market',cart:'My cart',product:'Product details',order:'Order details',checkout:'Checkout',payment:'Payment'}[page]||mini[page]?.[0]||'SAAT';
+ const title={addresses:'Address book',access:'Share device',nfc:'NFC card',ledger:arg?'Card transactions':'Wallet transactions',receive:'My KHQR',usage:'Machine usage',apps:'All mini apps',nearby:'Nearby vending',station:'Machine details',devices:'My devices',device:s.devices.find(d=>d.id===arg)?.name,profile:'Profile',market:'SAAT Market',cart:'My cart',product:'Product details',order:'Order details',checkout:'Checkout',payment:'Payment'}[page]||mini[page]?.[0]||'SAAT';
  const body=content();
  app.innerHTML=header()+`<main class="${page==='home'?'wide':''}">${page!=='home'?`<div class="pageTitle">${ib('back','ChevronLeft','Back')}<h1 ${page==='device'&&s.devices.find(d=>d.id===arg)?.custom?'data-raw':''}>${esc(title)}</h1>${['market','product'].includes(page)?cartBtn():''}</div>`:''}${body}</main>${nav()}`
  localize(app)
@@ -308,13 +285,12 @@ function render(){
  if(active)active.setAttribute('aria-current','page');
 }
 function go(next,id='',replace=false){
- if(page==='payment'&&next!=='order'){pending=null;replace=true}
+ if(page==='payment'&&next!=='order'){replace=true}
  if(!replace&&page&&page!==next)views.push([page,arg,filter,query,$('main')?.scrollTop||0]);
  page=next;arg=id;query='';filter='All';quantity=1;
  render();$('main').scrollTop=0
 }
 function back(){
- if(page==='payment')pending=null;
  const [prev,id,f,q,y]=views.pop()||['home','','All','',0];
  page=prev;arg=id;filter=f;query=q;render();$('main').scrollTop=y
 }
@@ -328,6 +304,7 @@ function changeQty(i,amount){
 function action(a,id){
  const d=s.devices.find(d=>d.id===id);
  if(a!=='show'&&dlg.open)dlg.close();
+ if(a.startsWith('shop'))return shopAction(a,id);
  if(a.startsWith('iot'))return iotAction(a,id);
  if(['rename','toggle','offline','live','ping'].includes(a)&&!canOperate(d))return;
  if(['remove','unpair'].includes(a)&&deviceRole(d)!=='owner')return;
@@ -335,7 +312,7 @@ function action(a,id){
  switch(a){
  case 'close':return;
  case 'back':return back();
- case 'login':if(playing){clearInterval(playing.timer);playing=null}views=[];challenge=null;pending=null;phone='demo';return go('login','',true);
+ case 'login':if(playing){clearInterval(playing.timer);playing=null}views=[];challenge=null;phone='demo';return go('login','',true);
  case 'trial':return enter();
  case 'terms':return sheet('Demo terms','<p>This preview is for testing. All orders, messages, device readings and payments are simulated. Use only fictional information.</p>');
  case 'privacy':return sheet('Demo privacy','<p>Demo changes are stored in this browser. Passwords are held in memory only for this session. Use the reset option in Profile to restore sample data. No real location is requested.</p>');
@@ -379,13 +356,6 @@ function action(a,id){
  case 'clear':filter='All';query='';return render();
  case 'save':s.saved=s.saved.includes(+id)?s.saved.filter(i=>i!==+id):[...s.saved,+id];save();return render();
  case 'plus':case 'minus':case 'buy':return changeQty(id,a==='buy'?quantity:a==='plus'?1:-1);
- case 'cancelpay':pending=null;views=[];go('cart','',true);return toast('Payment cancelled. Cart kept.');
- case 'pay':{
- if(!pending||!count())return;
- const o={id:'SA-'+(1001+s.orders.length),address:pending.address,zone:+pending.zone,sum:total(),items:Object.entries(s.cart),step:0,ref:referral&&s.cart[referral.product]?referral.code:''};
- if(country==='KH'&&pending.paySource)return toast('Wallet payments and transfers are unavailable in SAAT.');
- s.orders.unshift(o);pending=referral=null;s.cart={};record('Order paid · '+o.id,money(o.sum));views=[['orders','','All','',0]];return go('order',o.id,true)}
- case 'advance':{let o=s.orders.find(o=>o.id===id);if(o.step<3)record(id,stages[++o.step]);return render()}
  case 'share':return share(+id);
  case 'copy':{const url=$('#url').value;navigator.clipboard?.writeText(url).then(()=>toast('Product link copied')).catch(()=>share(+new URL(url).searchParams.get('product')));if(!navigator.clipboard)sheet('Copy this link','<p>'+esc(url)+'</p>');return}
  case 'simulate':s.referrals.unshift(+id);record('Referral · +100 points',goods[id][0]);go('refer');return toast('Friend order simulated · +100 points');
@@ -455,7 +425,7 @@ document.addEventListener('submit',e=>{
  }
  case 'edit':if(Object.keys(f).length!==8)return fail('Choose exactly eight apps.');s.shortcuts=Object.keys(f);save();dlg.close();return go('home');
  case 'transfer':{if(country==='KH')return;let amount=Number(f.amount)/m.scale;if(s.frozen||amount<=0||amount>s.balance||!Number.isInteger(amount))return fail('Check the amount and card status.');s.balance-=amount;s.card+=amount;record('Wallet to card',money(amount));render();return sheet('Transfer complete',`<p>${money(amount)} added to card •• 8302</p><p>Wallet · ${money(s.balance)}<br>Card · ${money(s.card)}</p>${primary('close','Done')}`)}
- case 'delivery':if(!f.address.trim())return fail('Add a delivery address.');pending=f;return go('payment');
+ case 'shopAddress':case 'shopPhone':return shopSubmit(e.target,f);
  }
  save();dlg.close();render()
 });
@@ -463,4 +433,4 @@ const initialPage=location.hash.slice(2);
 persistLocale(false);
 restore();
 if(params.has('product')&&goods[Number(params.get('product'))]&&/^[A-Z0-9]{1,12}$/.test(params.get('ref')||''))referral={product:Number(params.get('product')),code:params.get('ref')};
-if(params.has('login'))go('login');else {enter();if(location.hash==='#/scan')scan();else if(['usage','cards','wallet','receive','devices'].includes(initialPage))go(initialPage)}
+if(params.has('login'))go('login');else {enter();if(location.hash==='#/scan')scan();else if(['usage','cards','wallet','receive','devices','addresses','market','orders'].includes(initialPage))go(initialPage)}

@@ -1,0 +1,49 @@
+.shopNav,.shopLine,.shopTools,.shopMethod,.shopLink,.shopBadge{display:flex;align-items:center;gap:10px}
+.shopNav{justify-content:space-between;gap:7px;margin:0 0 12px;flex-wrap:wrap}
+.shopNav button,.shopTools button,.shopLink{min-height:40px;font-weight:600;font-size:.88rem}
+.shopNav button{gap:5px}
+.shopCurrency{border-radius:11px;padding:0 10px;background:#e6efff;color:#145cc7}
+.shopBox{padding:16px;background:white;overflow-wrap:anywhere}
+.shopBox+.shopBox,.primary+.shopBox,.secondary+.shopBox{margin-top:14px}
+.shopLine,.shopTools{justify-content:space-between}
+.shopLine+.shopLine,.shopSteps,.shopTools{margin-top:12px}
+.shopLine .grow small{margin-top:4px;white-space:pre-line}
+.shopDivider,.shopTools{border-top:1px solid var(--line);padding-top:12px}
+.shopTools{gap:5px;flex-wrap:wrap;padding-top:7px;margin-bottom:-7px}
+.shopTools .shopLink{margin-left:auto}
+.shopTrash{color:#cc354e;width:40px}
+.shopLink{width:fit-content;color:var(--blue);text-decoration:none;gap:3px}
+.shopBadge{display:inline-flex;background:#e2f8ee;color:#057457;font-size:.8rem;line-height:1.4;font-weight:650;gap:5px;padding:6px 10px;border-radius:18px}
+.shopBadge.stage0{color:#9a4b00;background:#fff0d8}
+.shopBadge:is(.stage1,.stage2,.stage3),.shopPayment .shopBadge{color:#105abb;background:#e8f1ff}
+#shopAddress textarea{display:block;resize:vertical;margin-top:7px;font:inherit;font-weight:400;font-size:1rem;border:1px solid #d9e2ee;border-radius:13px;width:100%;padding:12px;color:inherit}
+#shopAddress .shopTools{border:0;margin:0;padding:0}
+#shopAddress .consent{margin:8px 0}
+.shopMap{height:155px;background:#e9eff5 url('./map.svg') center/cover;position:relative;border-radius:15px;margin:7px 0 8px;cursor:crosshair;touch-action:none;user-select:none;overflow:hidden}
+.shopMap span{position:absolute;bottom:6px;left:6px;border-radius:8px;background:#fffffff2;padding:5px 8px;font-size:.74rem;font-weight:600}
+.shopMap i{position:absolute;top:50%;left:50%;transform:translate(-50%,-95%);filter:drop-shadow(0 2px 3px #1b487466);line-height:0}
+.shopMap i svg{stroke:white;fill:#1769ed;stroke-width:1.5}
+.shopMap i circle{fill:white}
+.shopTotal{background:#f0f6ff;border-radius:12px;padding:12px;color:#1057bd;font-size:1.08rem}
+.shopMethod{justify-content:center;color:#506380;margin-top:18px;font-size:.9rem;flex-wrap:wrap}
+.shopPayment{text-align:center;padding:24px 16px}
+.shopPayment h1{margin:16px 0 5px;font-size:1.85rem}
+.shopPayment img{display:block;margin:4px auto;width:min(100%,195px)}
+.shopHistory{display:block;width:100%;text-align:left}
+.shopHistory .shopLine{gap:7px}
+.shopSteps{list-style:none;margin:20px 0 15px;padding:0;color:#768399;font-size:.89rem}
+.shopSteps li{display:flex;gap:10px;align-items:center;position:relative;min-height:40px}
+.shopSteps li+li:before{content:"";position:absolute;background:#dae4ee;bottom:50%;left:11px;width:2px;height:100%}
+.shopSteps li span{display:grid;place-items:center;background:#eff3f9;width:24px;height:24px;border-radius:50%;font-size:.75rem;flex:none;z-index:1}
+.shopSteps li.done{color:#143054}
+.shopSteps li.done span,.shopSteps li.done:before{background:#1264e8;color:#fff}
+.shopSteps li small{margin-left:auto;font-size:.75rem;text-align:right;max-width:44%}
+.shopBox summary{font-weight:600;cursor:pointer;color:var(--blue)}
+.shopProof{display:block;width:100%;max-height:320px;object-fit:contain;border-radius:12px;margin-top:12px}
+@media(max-width:385px){
+ .shopBox{padding:12px}.shopNav button{font-size:.82rem}.shopNav{gap:4px}
+ .shopLine{gap:7px;font-size:.9rem}.shopCurrency{padding:0 6px}
+ .shopGoods .step{gap:6px}.shopGoods .photo,.shopHistory .photo{width:40px;height:44px}
+ .shopTools .shopLink{margin-left:0}.shopNav button svg{width:15px}
+}
+
