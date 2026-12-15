@@ -183,7 +183,7 @@ function shopBill(o,editing=false){
  <span class="grow"><b>${esc(l.name)}</b><small>${editing?'':l.qty+' × '}${fmt(l.unit)}</small></span>
  ${editing?step(String(l.i),l.qty):`<b>${fmt(l.unit*l.qty)}</b>`}</div>`).join('')}
  <div class="shopLine shopDivider"><span>Subtotal</span><span>${fmt(o.subtotal)}</span></div>
- ${o.discount?`<div class="shopLine refSaving"><span>${tr('Coupon')} · ${esc(o.ref)} · 5%</span><b>−${fmt(o.discount)}</b></div>`:''}
+ ${o.discount?`<div class="shopLine refSaving"><span>${o.ref?tr('Coupon')+' · '+esc(o.ref):tr('Automatic discount')} · 5%</span><b>−${fmt(o.discount)}</b></div>`:''}
  <div class="shopLine"><span>Delivery fee</span><span>${o.fee==null?'—':fmt(o.fee)}</span></div>
  <div class="shopLine shopTotal"><b>Total</b><strong>${o.fee==null?'—':shopTotal(o)}</strong></div>
 </section>`;
@@ -201,7 +201,7 @@ function shopPayment(o){
  return `<section class="box shopBox shopPayment">
  <div class="shopBadge">${shopNetwork()}</div><h1>${shopTotal(o)}</h1><small>${o.id}</small>
  <img alt="Sample QR" src="${shopCodes[country]}"><small>No money will move. This is a sample QR.</small></section>
- ${o.reward?`<div class="refPay">${icon('Ticket',17)}${o.ref} · 5% · −${shopMoney(o.discount,o.currency)}</div>`:''}${primary('shopPay','Simulate payment','CircleCheck')}${btn('back','Pay later','secondary')}${shopBill(o)}${shopDeliveryBox(o)}`;
+ ${o.reward?`<div class="refPay">${icon('Ticket',17)}${o.ref||tr('Automatic discount')} · 5% · −${shopMoney(o.discount,o.currency)}</div>`:''}${primary('shopPay','Simulate payment','CircleCheck')}${btn('back','Pay later','secondary')}${shopBill(o)}${shopDeliveryBox(o)}`;
 }
 function shopHistory(){
  if(!s.orders.length)return empty('No orders yet.','market','Explore Market');

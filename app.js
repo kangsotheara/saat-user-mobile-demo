@@ -109,6 +109,7 @@ function scan(context=''){
 }
 window.addEventListener('hashchange',()=>{
  if(page==='scan'&&location.hash!=='#/scan')back();
+ else if(location.hash==='#/network'&&!authPages.includes(page)&&!dlg.open)refAction('refVisit','E');
  else if(['usage','cards','wallet','receive','devices','addresses','market','orders','refer'].includes(location.hash.slice(2))&&!authPages.includes(page)&&!dlg.open)go(location.hash.slice(2));
  else if(location.hash==='#/scan'&&!authPages.includes(page)&&!dlg.open)scan();
 });
@@ -167,7 +168,7 @@ function product(i){
  return `<div class="largePic">${img(pic)}</div><h1>${name}</h1><h2 class="blue">${shopPrice(price)}</h2><p>${desc}</p>${s.coupon&&refTerms(price).ref===s.coupon?'<p class="notice">Referral applied · '+esc(s.coupon)+'</p>':''}
  <div class="between"><b>Quantity</b>${step('qty',quantity)}</div>
  ${primary('buy:'+i,'Add to cart · '+shopPrice(price,quantity),'ShoppingCart')}
- ${btn('share:'+i,icon('Share2',18)+'Refer this product','secondary')}`
+ ${refCode(refMe())?btn('share:'+i,icon('Share2',18)+'Refer this product','secondary'):''}`
 }
 const code=()=>phone==='demo'?'DARA24':'SAAT'+country+'26';
 function wallet(card){
@@ -263,8 +264,9 @@ function content(){
 function render(){
  disposeScan?.();
  const routed=['usage','cards','wallet','receive','devices','addresses','market','orders','refer'];
- if(routed.includes(page)&&location.hash!=='#/'+page)history.replaceState(null,'','#/'+page);
- if(!routed.includes(page)&&routed.includes(location.hash.slice(2)))history.replaceState(null,'',location.pathname+location.search);
+ const route=page==='refer'&&phone===refSamples.E?'network':page;
+ if(routed.includes(page)&&location.hash!=='#/'+route)history.replaceState(null,'','#/'+route);
+ if(!routed.includes(page)&&(location.hash==='#/network'||routed.includes(location.hash.slice(2))))history.replaceState(null,'',location.pathname+location.search);
  const previousScroll=$('main')?.scrollTop || 0;
  const previousStrip=$('.nearbyStrip')?.scrollLeft || 0;
  if(playing && (!canOperate(s.devices.find(d=>d.id===arg))||page!=='device'||playing.id!==arg||!s.devices.find(d=>d.id===arg)?.online)){
@@ -436,4 +438,6 @@ if(/^[A-Z0-9]{1,12}$/i.test(params.get('ref')||'')){
  const i=Number(params.get('product'));
  referral={product:params.has('product')&&goods[i]?i:null,code:params.get('ref')};
 }
-if(params.has('login'))go('login');else {enter();if(location.hash==='#/scan')scan();else if(['usage','cards','wallet','receive','devices','addresses','market','orders','refer'].includes(initialPage))go(initialPage)}
+if(params.has('login'))go('login');
+else if(initialPage==='network'&&!referral)refAction('refVisit','E');
+else {enter();if(location.hash==='#/scan')scan();else if(['usage','cards','wallet','receive','devices','addresses','market','orders','refer'].includes(initialPage))go(initialPage)}

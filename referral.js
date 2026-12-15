@@ -1,16 +1,20 @@
 'use strict';
 // The shared demo book stores opaque member keys, never phone numbers,
 // addresses or login details. Each country has an independent network.
-const refSamples={A:'demo',B:'demo2',C:'demo3',D:'012345678'};
+const refSamples={A:'demo',B:'demo2',C:'demo3',D:'012345678',E:'demo4'};
 const refMemory={},refGuests={};
 const refStorage=()=> 'saat.market.referral.v1.'+country;
-const refSeed=()=>({parents:{B:'C'},revisions:{},sales:[]});
+const refSeed=()=>({parents:{B:'C',E:'D'},revisions:{},sales:[]});
 const refUid=()=>crypto.randomUUID().replaceAll('-','').toUpperCase();
 function refBook(){
  const key=refStorage();
  try{
   const saved=JSON.parse(localStorage.getItem(key));
-  if(saved?.parents&&saved.revisions&&Array.isArray(saved.sales))return saved;
+  if(saved?.parents&&saved.revisions&&Array.isArray(saved.sales)){
+   // Add only the new sample account to pre-network demos.
+   if(!saved.parents.E&&!Object.hasOwn(saved.revisions,'E'))saved.parents.E='D';
+   return saved;
+  }
  }catch{}
  return refMemory[key]||refSeed();
 }
@@ -26,21 +30,28 @@ function refMe(){
  if(!refGuests[id])refGuests[id]='X'+refUid().slice(0,8);
  return refGuests[id];
 }
-const refCode=id=>refSamples[id]?'SAAT'+id+'5':id;
+// A valid coupon requires an active upstream connection. An existing
+// buyer retains the discount until they leave their own connection.
+function refCode(id,b=refBook()){
+ if(!id||!Object.hasOwn(b.parents,id)||!b.parents[id])return '';
+ return Object.hasOwn(refSamples,id)?'SAAT'+id+'5':id;
+}
 function refName(id){
+ if(id?.startsWith('F')&&refDemo().names[id])return refDemo().names[id];
  const guest=Object.entries(refGuests).find(([,v])=>v===id)?.[0];
  return member(refSamples[id]||guest?.split('.').at(-1))?.[1]||tr('SAAT customer');
 }
-function refLookup(input){
+function refLookup(input,b=refBook()){
  const value=String(input||'').trim().toUpperCase();
- if(value==='DARA24')return 'A'; // Original demo links
+ if(!value)return;
  const current='saat.customer.v1.'+country+'.';
- return Object.keys(refSamples).find(id=>refCode(id)===value)||
-  Object.entries(refGuests).find(([k,v])=>k.startsWith(current)&&v===value)?.[1];
+ const ids=Object.keys(refSamples).concat(Object.entries(refGuests).filter(([k])=>k.startsWith(current)).map(([,v])=>v));
+ return ids.find(id=>refCode(id,b)===value);
 }
 function refProblem(b,me,parent){
  if(!parent)return 'Coupon not found';
  if(parent===me)return 'You cannot use your own coupon.';
+ if(b.parents[me]!==parent&&!refCode(parent,b))return 'Coupon not found';
  const path=new Set([me]);
  for(let p=parent;p;p=b.parents[p]){
   if(path.has(p))return 'This would create a referral loop.';
@@ -52,9 +63,9 @@ const refAmount=(n,rate)=>Math.round(n*rate/100);
 function refTerms(subtotal,b=refBook()){
  const me=refMe(),linked=b.parents[me],proposal=s.coupon||referral?.code;
  const validDraft=(s.couponRevision??0)===(b.revisions[me]||0);
- const parent=linked||(validDraft&&refLookup(proposal));
+ const parent=linked||(validDraft&&refLookup(proposal,b));
  if(!parent||refProblem(b,me,parent))return {discount:0,ref:'',reward:null};
- return {discount:refAmount(subtotal,5),ref:refCode(parent),
+ return {discount:refAmount(subtotal,5),ref:refCode(parent,b),
   reward:{buyer:me,direct:parent,second:b.parents[parent]||'',revision:b.revisions[me]||0,auto:!!linked}};
 }
 function refClear(){
@@ -79,7 +90,11 @@ function refApply(code){
 function refResetConnection(){
  const b=refBook(),me=refMe();
  delete b.parents[me];
- if(me==='B'&&!refProblem(b,me,'C'))b.parents.B='C';
+ const initial=refSeed().parents[me];
+ if(initial){
+  let p=initial;while(p&&p!==me)p=b.parents[p];
+  if(!p)b.parents[me]=initial;
+ }
  b.revisions[me]=(b.revisions[me]||0)+1;
  refStore(b);refClear();
 }
@@ -119,13 +134,15 @@ function refSuspend(o){
  if(sale){sale.paid=false;refStore(b)}
 }
 function refLedger(b,me){
- return b.sales.filter(x=>x.paid&&(x.direct===me||x.second===me)).map(x=>{
+ const sales=me==='E'?[...b.sales,...refDemo().sales].sort((x,y)=>y.at.localeCompare(x.at)):b.sales;
+ return sales.filter(x=>x.paid&&(x.direct===me||x.second===me)).map(x=>{
   const rate=x.direct===me?10:5;
   return {...x,rate,amount:refAmount(x.subtotal,rate)};
  });
 }
 function refChildren(b,id){
- return Object.keys(b.parents).filter(k=>b.parents[k]===id);
+ const children=Object.keys(b.parents).filter(k=>b.parents[k]===id);
+ return children.concat(refDemo().branches[id]||[]);
 }
 function refFormat(id){
  return `<span data-raw>${refSamples[id]?id+' · ':''}${esc(refName(id))}</span>`;
@@ -142,32 +159,34 @@ function refSwitch(){
  sheet('Switch demo user',Object.entries(refSamples).map(([id,num])=>{
   const p=b.parents[id];
   return btn('refVisit:'+id,refAvatar(id)+`<span class="grow"><b data-raw>${esc(refName(id))}</b>
-   <small>${p?tr('Connected to')+' '+refFormat(p):tr('Not connected')}</small></span><span class="refKey">${refCode(id)}</span>${me===id?icon('Check',17):''}`,'row');
+   <small>${id==='E'?tr('Sample network'):p?tr('Connected to')+' '+refFormat(p):tr('Not connected')}</small></span><span class="refKey">${refCode(id,b)}</span>${me===id?icon('Check',17):''}`,'row');
  }).join(''));
 }
 function refMarket(){
  const b=refBook(),p=b.parents[refMe()],pending=refTerms(0,b).ref;
- return btn('refer',tile('Ticket','#1367cc',21)+`<span class="grow"><b>Refer & earn</b><small>${p?tr('Automatic discount')+' · 5% · '+refFormat(p):pending?tr('Coupon applied')+' · '+pending:tr('Give 5% off and earn 10%')}</small></span>${icon('ChevronRight',17)}`,'refMarket');
+ return btn('refer',tile('Ticket','#1367cc',21)+`<span class="grow"><b>Refer & earn</b><small>${p?tr('Automatic discount')+' · 5% · '+refFormat(p):pending?tr('Coupon applied')+' · '+pending:tr('Use a coupon at checkout to connect.')}</small></span>${icon('ChevronRight',17)}`,'refMarket');
 }
 function refCoupon(q){
  const r=q.reward;
  if(r)return `<div class="refCoupon active"><div class="shopLine">${icon('BadgeCheck',23)}
- <span class="grow"><b>${tr(r.auto?'Automatic discount':'Coupon applied')} · 5%</b><small>${q.ref} · ${refFormat(r.direct)}</small></span>
+ <span class="grow"><b>${tr(r.auto?'Automatic discount':'Coupon applied')} · 5%</b><small>${q.ref?q.ref+' · ':''}${refFormat(r.direct)}</small></span>
  ${r.auto?btn('refer','Manage','link'):ib('refRemove','X','Remove coupon')}</div>
  ${r.auto?'':'<small>Paying connects you for 5% off future orders.</small>'}</div>`;
- const suggested=refMe()==='A'?'B':'C';
- const hint=refProblem(refBook(),refMe(),suggested)?'':btn('refExample:'+suggested,tr('Try coupon')+' '+refCode(suggested),'link');
+ const b=refBook(),me=refMe();
+ const suggested=Object.keys(refSamples).find(id=>!refProblem(b,me,id));
+ const hint=suggested?btn('refExample:'+suggested,tr('Try coupon')+' '+refCode(suggested,b),'link'):'';
  return `<form id="refCoupon" class="refCoupon"><div class="shopLine"><label for="refInput">${icon('Ticket',19)}Coupon code</label>${hint}</div>
  <div class="refInput"><input id="refInput" name="coupon" placeholder="Enter coupon" autocomplete="off" autocapitalize="characters" maxlength="16" required>
  <button type="submit">Apply</button></div><small>Save 5% on goods and connect after payment.</small></form>`;
 }
-function refTree(b,me){
+function refTree(b,me,list=refLedger(b,me)){
+ if(me==='E')return refLargeTree(b,me,list);
  const direct=refChildren(b,me);
  const count=direct.reduce((n,p)=>n+refChildren(b,p).length,0);
  const row=(id,rate)=>`<div class="refMember">${refAvatar(id)}<span class="grow"><b data-raw>${esc(refName(id))}</b><small>${rate===10?'Direct':'Second level'}</small></span><strong>${rate}%</strong></div>`;
  return `<div class="refStats"><span>${direct.length} · ${tr('Direct')}</span><span>${count} · ${tr('Second level')}</span></div>`+
  (direct.length?direct.map(p=>`<div class="refBranch">${row(p,10)}${refChildren(b,p).map(k=>`<div class="refChild">${row(k,5)}</div>`).join('')}</div>`).join(''):
- '<div class="refEmpty">'+icon('UsersRound',26)+'<small>Share your coupon to grow your network.</small></div>');
+ btn('refVisit:E',icon('UsersRound',22)+`<span class="grow"><b>View sample network</b><small>10 ${tr('Direct')} · 50 ${tr('Second level')}</small></span>`+icon('ChevronRight',17),'refExample'));
 }
 function refEarnings(list){
  if(!list.length)return '<div class="refEmpty">'+icon('ReceiptText',26)+'<small>Rewards appear after payment.</small></div>';
@@ -184,14 +203,14 @@ function referrals(){
  return refAccountButton()+`<section class="refHero"><div class="shopLine"><span>Referral balance</span>${ib('refRules','CircleHelp','How it works','refHelp')}</div>
  ${Object.entries(balances).sort((a,b)=>(!a[1])-(!b[1])).map(([c,n],i)=>`<div class="${i?'refOther':'refAmount'}">${shopMoney(n,c)}</div>`).join('')}
  <div class="refSplit"><span>${tr('Direct')} <b>10%</b></span><span>${tr('Second level')} <b>5%</b></span></div>
- <div class="refTicket"><div class="grow"><small>Your coupon</small><b data-raw>${refCode(me)}</b></div>
- ${ib('refCopy','Copy','Copy coupon','refCopy')}${btn('refShare',icon('Share2',17)+'Share','refShare')}</div></section>
+ ${p?`<div class="refTicket"><div class="grow"><small>Your coupon</small><b data-raw>${refCode(me,b)}</b></div>
+ ${ib('refCopy','Copy','Copy coupon','refCopy')}${btn('refShare',icon('Share2',17)+'Share','refShare')}</div>`:`<div class="refLocked">${icon('LockKeyhole',19)}<span>Connect to unlock your own coupon.</span></div>`}</section>
  <div class="refConnection"><div class="shopLine">${p?refAvatar(p):tile('Link2','#61748f',21)}
  <div class="grow"><b>${p?tr('Connected to')+' '+refFormat(p):tr('Not connected')}</b><small>${p?tr('Automatic discount')+' · 5%':tr('Use a coupon at checkout to connect.')}</small></div>
  ${p?btn('refDisconnect','Disconnect','refLeave'):btn('market','Market','link')}</div></div>
- <section class="box refPanel"><div class="refTabs">${btn('refTab:network','My network',tab?'':'on')}${btn('refTab:earnings','Earnings',tab?'on':'')}</div>${tab?refEarnings(list):refTree(b,me)}</section>
+ <section class="box refPanel"><div class="refTabs">${btn('refTab:network','My network',tab?'':'on')}${btn('refTab:earnings','Earnings',tab?'on':'')}</div>${tab?refEarnings(list):refTree(b,me,list)}</section>
  ${primary('refTry',count()?'Checkout':'Try checkout · Water filter','ShoppingCart')}
- ${btn('refProducts','Refer a product','secondary')}
+ ${p?btn('refProducts','Refer a product','secondary'):''}
  <p class="note">Demo rewards stay in this browser. No cash payout.</p>`;
 }
 function refRules(){
@@ -201,18 +220,22 @@ function refRules(){
  '<p>Rewards use the goods subtotal before discounts. Delivery is excluded.</p><p>Payment connects the buyer and credits both levels. Disconnecting affects future orders only.</p>'+primary('close','Done'));
 }
 function share(i){
+ const coupon=refCode(refMe());
+ if(!coupon)return toast('Connect to unlock your own coupon.');
  const url=new URL(location.href);url.search='';url.hash='';
  url.searchParams.set('market',country);url.searchParams.set('lang',lang);
  if(i!==undefined)url.searchParams.set('product',i);
- url.searchParams.set('ref',refCode(refMe()));
- sheet(i===undefined?'Share coupon':'Refer '+goods[i][0],`<p>Give 5% off and earn 10%</p><div class="refShareKey">${refCode(refMe())}</div>
+ url.searchParams.set('ref',coupon);
+ sheet(i===undefined?'Share coupon':'Refer '+goods[i][0],`<p>Give 5% off and earn 10%</p><div class="refShareKey">${coupon}</div>
  <label>${i===undefined?'Coupon link':'Product link'}<input readonly id="refUrl" value="${esc(url.href)}"></label>${primary('refLink','Copy link','Copy')}${btn('refCopy','Copy coupon','secondary')}`);
 }
 async function refCopy(value){
+ if(!refCode(refMe())||!value)return toast('Connect to unlock your own coupon.');
  try{await navigator.clipboard.writeText(value);toast('Copied')}
  catch{sheet('Copy',`<input readonly value="${esc(value)}">`)}
 }
 function refAction(a,id){
+ if(['refProducts','refShare','refCopy','refLink'].includes(a)&&!refCode(refMe()))return toast('Connect to unlock your own coupon.');
  switch(a){
   case 'refSwitch':return refSwitch();
   case 'refVisit':
@@ -235,7 +258,9 @@ function refAction(a,id){
 
 // Repaint the network if another demo tab pays or disconnects.
 window.addEventListener('storage',event=>{
- if(event.key===refStorage()&&!dlg.open&&['refer','market','cart','checkout'].includes(page))render();
+ if(event.key!==refStorage())return;
+ if(dlg.open&&dlg.querySelector('#refUrl,[data-do="refCopy"],[data-do="refVisit:A"],[data-do^="share:"]'))dlg.close();
+ if(!dlg.open&&['refer','market','product','cart','checkout'].includes(page))render();
 });
 
 for(const row of `Coupon not found|រកមិនឃើញគូប៉ុង|Không tìm thấy mã|ບໍ່ພົບຄູປອງ
@@ -285,4 +310,94 @@ Copy|ចម្លង|Sao chép|ສຳເນົາ
 Disconnect?|ផ្ដាច់ការភ្ជាប់?|Ngắt kết nối?|ຕັດການເຊື່ອມຕໍ່ບໍ?
 Automatic discounts will stop. Use another coupon at checkout to reconnect. Past rewards stay unchanged.|ការបញ្ចុះតម្លៃស្វ័យប្រវត្តិនឹងឈប់។ ប្រើគូប៉ុងផ្សេងពេលទូទាត់ដើម្បីភ្ជាប់ម្ដងទៀត។ រង្វាន់ចាស់នៅដដែល។|Dừng giảm giá tự động. Dùng mã khác khi thanh toán để kết nối lại. Thưởng cũ được giữ nguyên.|ສ່ວນຫຼຸດອັດຕະໂນມັດຈະຢຸດ. ໃຊ້ຄູປອງອື່ນເມື່ອຊຳລະເພື່ອເຊື່ອມຕໍ່ໃໝ່. ລາງວັນເກົ່າຍັງຄົງເດີມ.`.split('\n')){
  const [key,km,vi,lo]=row.split('|');translations.set(key,{km,vi,lo});
+}
+
+// Synthetic rows never enter the saved network, so updates and reloads
+// preserve the user's connections and cannot duplicate the fixtures.
+const refFixtures={};
+function refDemo(){
+ if(refFixtures[country])return refFixtures[country];
+ const [given,family]={
+  KH:['Soklin Visal Malis Ratha Pisey Sovan Kanha Vichet Bopha Chenda','Lim Chan Heng Kim Chea Keo'],
+  VN:['Bảo Trang Phúc Ngọc Huy Lan Thảo Khoa Vy Dũng','Nguyễn Trần Lê Phạm Hoàng Võ'],
+  LA:['Nida Khamla Vanh Phon Dao Keo Somchai Seng Noi Bounmy','Phomma Inthavong Keola Sisavath Chantha Phanouvong']
+ }[country].map(line=>line.split(' '));
+ const currency={KH:'KHR',VN:'VND',LA:'LAK'}[country];
+ const names={},sales=[],branches={E:[]};
+ let index=0;
+ function addMember(parent,branch){
+  const i=index++,id='F'+i,pair=i*17%60;
+  const first=given[pair%10],last=family[Math.floor(pair/10)];
+  names[id]=country==='LA'?first+' '+last:last+' '+first;
+  (branches[parent]??=[]).push(id);
+  // Every third customer placed a second order. Direct members joined
+  // before their referrals. All amounts use the local Market catalog.
+  for(let n=0;n<(i%3===0?2:1);n++){
+   const seq=sales.length;
+   const price=goods[(i*3+n+branch)%goods.length][2],qty=1+((i*7+n)%3);
+   const days=n?i%7:39-Math.floor(i/2);
+   const at=new Date(Date.UTC(2026,11,14-days,(i*7+n)%14+1,(i*13)%60)).toISOString();
+   sales.push({id:'sample-'+seq,order:'SA-'+(8001+seq),buyer:id,direct:parent,second:parent==='E'?'':'E',
+    currency,subtotal:shopUnit(price,currency)*qty,at,paid:true});
+  }
+  return id;
+ }
+ const sizes=[8,4,7,3,6,2,5,4,6,5];
+ const heads=sizes.map((_,i)=>addMember('E',i));
+ sizes.forEach((size,i)=>{for(let j=0;j<size;j++)addMember(heads[i],i)});
+ return refFixtures[country]={names,branches,sales};
+}
+function refSums(rows){
+ const sums={};
+ for(const x of rows)sums[x.currency]=(sums[x.currency]||0)+x.amount;
+ return Object.entries(sums).map(([c,n])=>shopMoney(n,c)).join(' + ')||shopMoney(0);
+}
+function refLargeTree(b,me,list){
+ const teams=refChildren(b,me).map(head=>({head,children:refChildren(b,head)}));
+ const second=teams.reduce((n,t)=>n+t.children.length,0);
+ const stat=(n,k)=>`<div><b>${n}</b><small>${tr(k)}</small></div>`;
+ const rows=teams.map(({head,children},i)=>{
+  const ids=[head,...children];
+  const totals=refSums(list.filter(x=>ids.includes(x.buyer)));
+  const detail=(id,rate)=>`<div class="refMember refDetail" data-person="${esc(refName(id))}">${refAvatar(id)}
+   <span class="grow"><b data-raw>${esc(refName(id))}</b><small>${tr(rate===10?'Direct':'Second level')} · ${rate}%</small></span>
+   <strong>${refSums(list.filter(x=>x.buyer===id))}</strong></div>`;
+  return `<details class="refTeam" ${i===0?'open':''}><summary>${refAvatar(head)}
+   <span class="grow"><b data-raw>${esc(refName(head))}</b><small>${children.length} · ${tr('Second level')}</small></span>
+   <strong>${totals}</strong>${icon('ChevronDown',16)}</summary>
+   <div class="refRoster">${detail(head,10)}${children.map(k=>detail(k,5)).join('')}</div></details>`;
+ }).join('');
+ return `<div class="refCounts">${stat(teams.length,'Direct')}${stat(second,'Second level')}${stat(teams.length+second,'Total')}</div>
+ <label class="refFind">${icon('Search',18)}<input id="refFind" type="search" autocomplete="off" aria-label="Search members" placeholder="Search members"></label>
+ <div class="refLegend"><span>${tr('Direct')}</span><span>Branch earnings</span></div>${rows}
+ <p class="refNoMatch" hidden>No matching members</p>`;
+}
+document.addEventListener('input',e=>{
+ if(e.target.id!=='refFind')return;
+ const normalize=x=>x.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+ const term=normalize(e.target.value);
+ let visible=0;
+ for(const team of document.querySelectorAll('.refTeam')){
+  const rows=Array.from(team.querySelectorAll('[data-person]'));
+  const match=row=>normalize(row.dataset.person).includes(term);
+  const all=match(rows[0]);
+  team.hidden=!rows.some(match);
+  if(!team.hidden)visible++;
+  for(const row of rows)row.hidden=!all&&!match(row);
+  if(term){
+   if(!('wasOpen' in team.dataset))team.dataset.wasOpen=String(team.open);
+   team.open=!team.hidden;
+  }else if('wasOpen' in team.dataset){
+   team.open=team.dataset.wasOpen==='true';delete team.dataset.wasOpen;
+  }
+ }
+ $('.refNoMatch').hidden=visible>0;
+});
+for(const line of `Connect to unlock your own coupon.|ភ្ជាប់គណនីដើម្បីទទួលបានគូប៉ុងផ្ទាល់ខ្លួន។|Kết nối để mở khóa mã giảm giá của bạn.|ເຊື່ອມຕໍ່ເພື່ອຮັບຄູປອງຂອງທ່ານ.
+View sample network|មើលបណ្ដាញគំរូ|Xem mạng lưới mẫu|ເບິ່ງເຄືອຂ່າຍຕົວຢ່າງ
+Sample network|បណ្ដាញគំរូ|Mạng lưới mẫu|ເຄືອຂ່າຍຕົວຢ່າງ
+Branch earnings|ចំណូលតាមក្រុម|Thu nhập theo nhóm|ລາຍຮັບຕໍ່ກຸ່ມ
+Search members|ស្វែងរកសមាជិក|Tìm thành viên|ຄົ້ນຫາສະມາຊິກ
+No matching members|រកមិនឃើញសមាជិក|Không tìm thấy thành viên|ບໍ່ພົບສະມາຊິກ`.split('\n')){
+ const [key,km,vi,lo]=line.split('|');translations.set(key,{km,vi,lo});
 }

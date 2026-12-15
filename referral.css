@@ -61,3 +61,36 @@
  .refCoupon .shopLine{gap:5px;flex-wrap:wrap}.refPanel{padding:10px 10px 4px}
  .refSplit{gap:8px;font-size:.79rem}.refConnection .shopLine{gap:7px}
 }
+.refE{background:#ffebef;color:#b82257}
+.refExample{width:100%;padding:15px 3px 12px;gap:12px;color:var(--blue);text-align:left;font-size:.93rem}
+.refExample small{margin-top:3px;font-weight:450}
+.refCounts,.refFind,.refLegend,.refTeam summary{display:flex;align-items:center}
+.refCounts{margin:15px 0}
+.refCounts div{flex:1;text-align:center}
+.refCounts div+div{border-left:1px solid var(--line)}
+.refCounts b{font-size:1.24rem;line-height:1.2}
+.refCounts small{font-size:.76rem}
+.refCounts div:last-child b{color:var(--blue)}
+.refFind{border:1px solid #dce5f1;border-radius:12px;gap:8px;margin:0;padding:0 12px;color:#7186a1}
+.refFind input{flex:1;border:0;min-width:0;padding:9px 0;background:transparent;font-weight:400;margin:0;height:42px;font-size:1rem}
+.refFind:focus-within{border-color:var(--blue)}
+.refLegend{justify-content:space-between;font-size:.78rem;font-weight:500;color:#647895;margin:16px 3px 6px}
+.refTeam{border-top:1px solid var(--line)}
+.refTeam summary{list-style:none;padding:12px 0;gap:8px;cursor:pointer;font-size:.91rem}
+.refTeam summary::-webkit-details-marker{display:none}
+.refTeam summary svg{color:#6481a3}
+.refTeam[open] summary svg{transform:rotate(180deg)}
+.refTeam[open] summary .refAvatar{background:#1766e1;color:white}
+.refTeam:nth-of-type(3n+2):not([open]) summary .refAvatar{background:#def7ef;color:#067b61}
+.refTeam:nth-of-type(3n):not([open]) summary .refAvatar{background:#efe9fd;color:#6941ba}
+.refTeam strong{color:#07755e;font-size:.86rem;max-width:37%;text-align:right;overflow-wrap:anywhere}
+.refTeam small{font-size:.76rem}
+.refTeam .refAvatar{width:34px;height:34px;font-size:.87rem}
+.refRoster{padding:0 10px;border-radius:12px;background:#f5f8fc;margin:0 0 12px}
+.refRoster .refAvatar{background:white;border:1px solid #d8e6fa;width:27px;height:27px;font-size:.76rem}
+.refDetail{gap:8px;font-size:.84rem;padding:8px 0;min-height:52px}
+.refDetail small{margin-top:2px;font-size:.72rem}
+.refDetail strong{font-size:.8rem}
+.refPanel [hidden]{display:none}
+.refNoMatch{font-size:.87rem;text-align:center;padding:10px}
+.refLocked{display:flex;align-items:center;gap:9px;margin-top:14px;padding:12px;border-radius:12px;background:#08399665;color:white;font-size:.89rem;font-weight:550}
