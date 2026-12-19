@@ -1,103 +1,117 @@
 'use strict';
-// This is a separate public simulator. Only the SAAT tab reads the device book.
-const vehicleDemo='https://vehicle-gps-map-7h3m.embedded-engineer.chatgpt.site/';
 const gpsText={
  details:['Device details','ព័ត៌មានឧបករណ៍','Chi tiết thiết bị','ລາຍລະອຽດອຸປະກອນ'],
- fleet:['Vehicle demo','យានយន្តសាកល្បង','Xe mẫu','ລົດຕົວຢ່າງ'],
- mine:['My trackers','ឧបករណ៍ខ្ញុំ','GPS của tôi','GPS ຂອງຂ້ອຍ'],
- open:['Open in browser','បើកក្នុងកម្មវិធីរុករក','Mở trong trình duyệt','ເປີດໃນບຣາວເຊີ'],
- loading:['Loading vehicle map…','កំពុងផ្ទុកផែនទី…','Đang tải bản đồ…','ກຳລັງໂຫຼດແຜນທີ່…'],
- retry:['Reload map','ផ្ទុកផែនទីឡើងវិញ','Tải lại bản đồ','ໂຫຼດແຜນທີ່ຄືນ'],
- demo:['The sample fleet runs separately from your SAAT trackers.','យានយន្តគំរូដំណើរការដាច់ដោយឡែកពីឧបករណ៍ SAAT របស់អ្នក។','Đội xe mẫu hoạt động độc lập với thiết bị SAAT của bạn.','ລົດຕົວຢ່າງແຍກຈາກອຸປະກອນ SAAT ຂອງທ່ານ.'],
- map:['Vehicle map','ផែនទីយានយន្ត','Bản đồ xe','ແຜນທີ່ລົດ']
+ mine:['My trackers','ឧបករណ៍ GPS របស់ខ្ញុំ','GPS của tôi','GPS ຂອງຂ້ອຍ'],
+ add:['Scan your tracker or enter its eight-letter key.','ស្កេនឧបករណ៍ GPS ឬបញ្ចូលលេខកូដសម្ងាត់ ៨ អក្សរ។','Quét mã trên thiết bị GPS hoặc nhập khóa gồm 8 chữ cái.','ສະແກນອຸປະກອນ GPS ຫຼື ໃສ່ລະຫັດ 8 ຕົວອັກສອນ.'],
+ center:['Recenter map','កំណត់កណ្ដាលផែនទី','Đưa về giữa bản đồ','ກັບຈຸດກາງແຜນທີ່'],
+ directions:['Directions','ទិសដៅ','Chỉ đường','ເສັ້ນທາງ'],
+ recent:['Recent stops','ទីតាំងថ្មីៗ','Điểm dừng gần đây','ຈຸດຈອດຫຼ້າສຸດ'],
+ earlier:['Earlier stop','ទីតាំងមុន','Điểm dừng trước','ຈຸດຈອດກ່ອນນີ້'],
+ latest:['Latest location','ទីតាំងចុងក្រោយ','Vị trí mới nhất','ທີ່ຕັ້ງຫຼ້າສຸດ'],
+ back:['Back to latest','ត្រឡប់ទៅទីតាំងចុងក្រោយ','Về vị trí mới nhất','ກັບທີ່ຕັ້ງຫຼ້າສຸດ'],
+ none:['Previous stops will appear here.','ទីតាំងមុននឹងបង្ហាញនៅទីនេះ។','Các điểm dừng trước sẽ hiện ở đây.','ຈຸດຈອດກ່ອນໜ້າຈະສະແດງຢູ່ນີ້.']
 };
 const gpsLabel=k=>gpsText[k][{en:0,km:1,vi:2,lo:3}[lang]];
 const gpsDevices=()=>s.devices.filter(d=>d.type==='gps'&&deviceRole(d));
-function gpsScreen(){
- const mode=arg?'mine':'fleet';
- const tab=(k,a)=>`<button data-do="${a}" aria-pressed="${mode===k}" class="${mode===k?'chosen':''}">${gpsLabel(k)}</button>`;
- const top=`<header class="gpsTop">${ib('back','ChevronLeft','Back')}<div class="gpsTabs">${tab('fleet','gps')}${tab('mine','gpsMine')}</div>${mode==='fleet'?ib('gpsOptions','Info','GPS tracking'):ib('add','Plus','Add device')}</header>`;
- if(arg){
-   const d=gpsDevices().find(x=>x.id===arg);
-   return top+`<main class="gpsMine">${d?gpsPaired(d):deviceList()}</main>`;
- }
- return top+`<main class="gpsFleet"><div class="gpsLoading" role="status">${icon('Radar',42)}${gpsLabel('loading')}</div>
- <iframe title="${gpsLabel('map')}" referrerpolicy="no-referrer" sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-forms allow-downloads" src="${vehicleDemo}"></iframe></main>`;
+const gpsLast=new Map();
+function gpsCurrent(){
+ const list=gpsDevices();
+ return list.find(d=>d.id===gpsLast.get(key()))||list[0];
 }
-function gpsOptions(){
- sheet(gpsLabel('map'),`<p>${gpsLabel('demo')}</p>${item('gpsReload','RefreshCw',gpsLabel('retry'),'')}<a class="row" href="${vehicleDemo}" target="_blank" rel="noopener noreferrer">${tile('ArrowUpRight','#1264e8')}<b>${gpsLabel('open')}</b></a>`);
-}
-// Fictional positions for the three existing sample stops in each market.
+const gpsDefault=()=>gpsCurrent()?.id||'empty';
+const gpsSelected=()=>gpsDevices().find(d=>d.id===arg);
+const gpsName=d=>esc(d.custom?d.name:tr(d.name));
+
+// The example observations are fixed to the three existing sample areas per market.
 const gpsPoints={
  KH:[[11.5524,104.9259],[11.5815,104.8968],[11.5706,104.9298]],
  VN:[[10.7768,106.7009],[10.7844,106.6846],[10.7341,106.7224]],
  LA:[[17.9686,102.6061],[17.9474,102.6216],[17.9844,102.6343]]
 };
 function gpsStops(d){
- const xs=d.trips?.length?d.trips:[m.areas[d.point],m.areas[2],m.areas[1]];
- return xs.map(v=>m.areas.indexOf(v)).filter(i=>i>=0);
+ const previous=(d.trips||[m.areas[0],m.areas[2],m.areas[1]]).slice(1);
+ return [d.point,...previous.map(v=>m.areas.indexOf(v)).filter(p=>p>=0)];
+}
+// Generate sample times once. Going offline or revisiting the map cannot move a fix.
+function gpsSeedTimes(d){
+ if(d.fixTimes?.length===gpsStops(d).length)return;
+ const now=Date.now()-120000;
+ d.fixTimes=gpsStops(d).map((_,i)=>now-i*2880000);
+}
+function gpsAdvance(d){
+ gpsSeedTimes(d);
+ const past=gpsStops(d);
+ d.point=(d.point+1)%3;
+ d.trips=[d.point,...past].slice(0,5).map(i=>m.areas[i]);
+ d.fixTimes=[Date.now(),...d.fixTimes].slice(0,5);
+}
+function gpsTime(d,i){
+ const at=d.fixTimes[i];
+ const date=Intl.DateTimeFormat.supportedLocalesOf([lang]).length
+   ?usageDate(at,{day:'numeric',month:'short'})
+   :new Intl.DateTimeFormat('en-GB',{timeZone:usageZone[country],day:'2-digit',month:'2-digit'}).format(at);
+ return date+' · '+usageTime(at);
 }
 function gpsPicker(){
- const rows=gpsDevices().map(d=>btn('gpsMine:'+d.id,`${tile('Bike','#1264e8')}<span class="grow"><b ${d.custom?'data-raw':''}>${esc(d.name)}</b><small>${esc(d.id)} · ${roleName(deviceRole(d))}</small></span>${online(d)}${arg===d.id?icon('Check',18):''}`,'row')).join('');
- sheet(gpsLabel('mine'),rows+primary('add','Add device','Plus'));
+ const rows=gpsDevices().map(d=>btn('gpsMine:'+d.id,`${tile('Bike','#1264e8')}<span class="grow"><b data-raw>${gpsName(d)}</b><small>${esc(d.id)} · ${roleName(deviceRole(d))}</small></span>${online(d)}${arg===d.id?icon('Check',18):''}`,'row')).join('');
+ sheet(gpsLabel('mine'),rows+primary('add','Add a tracker','Plus'));
 }
-function gpsPaired(d){
- return `<div class="gpsCanvas">
- <div class="gpsBase" id="gpsBase" aria-label="${gpsLabel('map')}"></div>
- <div id="gpsFallback"></div>
- ${btn('gpsPick',icon('Bike',20)+`<b ${d.custom?'data-raw':''}>${esc(d.name)}</b>`+icon('ChevronDown',16),'gpsPicker')}
- <span class="gpsSim">Simulated GPS</span>
- </div><section id="gpsPanel">${gpsPanel(d,0)}</section>`;
+function gpsScreen(){
+ const d=gpsSelected(),backButton=ib('back','ChevronLeft','Back');
+ if(!d)return `<header class="gpsTop">${backButton}<h1>GPS tracking</h1></header>
+ <main class="gpsEmpty">${gpsDevices().length?primary('gpsPick',gpsLabel('mine'),'List'):`
+ <img src="./ride.svg" alt=""><h2>Add a tracker</h2><p>${gpsLabel('add')}</p>${primary('add','Add device','Plus')}${inbox().length?btn('devices',tr('Device invitation'),'secondary'):''}`}</main>`;
+ gpsSeedTimes(d);
+ const select=`<span class="gpsTitle"><b data-raw>${gpsName(d)}</b>${icon('ChevronDown',17)}</span>
+ <span class="gpsReadings">${online(d)}<span>${icon('BatteryFull',17)} ${d.battery}%</span></span>`;
+ return `<header class="gpsTop">${backButton}${btn('gpsPick',select,'gpsSelect')}${ib('gpsDevice:'+d.id,'Settings',gpsLabel('details'))}</header>
+ <main class="gpsMain"><div class="gpsCanvas">
+ <div id="gpsBase" aria-label="${tr('GPS tracking')}"></div>
+ <div id="gpsFallback" aria-hidden="true"></div>
+ <span class="gpsDemo">Simulated GPS</span>
+ ${ib('gpsCenter','LocateFixed',gpsLabel('center'),'gpsCenter')}
+ </div><section id="gpsPanel">${gpsPanel(d,0)}</section></main>`;
 }
 function gpsPanel(d,index){
- const stops=gpsStops(d),point=stops[index],loc=gpsPoints[country][point];
- const moving=playing?.id===d.id;
- const name=position({...d,point});
- const status=index?'Stop '+(index+1):!d.online?'Last known':moving?'Moving':'Parked';
- const controls=canOperate(d)&&d.online?`<div class="gpsActions">${primary('live:'+d.id,moving?'Pause live demo':'Play live demo','Radio')}${btn('ping:'+d.id,'Next update','secondary')}</div>`:'';
- const rows=stops.map((p,i)=>btn('gpsStop:'+i,icon(i===index?'LocateFixed':'MapPin',19)+`<b>${esc(m.areas[p])}</b><small class="push">${i?'Stop '+(i+1):'Latest'}</small>`,'row'+(i===index?' gpsCurrent':''))).join('');
- return `<div class="between gpsInfo"><div class="grow"><h2>${esc(name)}</h2><small>${loc.map(n=>n.toFixed(5)).join(', ')} · ${localText(status)}</small></div>${online(d)}</div>
- <div class="gpsMeta"><span>${icon('BatteryFull',18)} ${d.battery}${tr('% battery')}</span><span>${icon('UsersRound',17)} ${roleName(deviceRole(d))}</span></div>
- ${controls}
- ${btn('gpsDevice:'+d.id,icon('Cpu',19)+`<b>${gpsLabel('details')}</b><small class="push">${esc(d.id)}</small>`+icon('ChevronRight',16),'row gpsDetails')}
- ${heading('Trip history')}<div class="box">${rows}</div>`;
+ const stops=gpsStops(d),p=stops[index],loc=gpsPoints[country][p];
+ const stale=!d.online||Date.now()-d.fixTimes[0]>15*60000;
+ const title=index?gpsLabel('earlier'):stale?tr('Last known'):gpsLabel('latest');
+ const rows=stops.slice(1).map((point,j)=>{
+   const i=j+1;
+   return `<button class="gpsStop" data-do="gpsStop:${i}" aria-pressed="${index===i}">
+   <span class="gpsDot"></span><b>${esc(tr(m.areas[point]))}</b><small>${gpsTime(d,i)}</small>${icon('ChevronRight',16)}</button>`;
+ }).join('');
+ return `<div class="gpsSummary"><div class="grow" aria-live="polite">
+ <span class="gpsCaption">${title}</span><h1>${esc(tr(m.areas[p]))}<span>, ${esc(tr(m.city))}</span></h1>
+ <small>${icon('Clock',14)} ${gpsTime(d,index)}</small></div>
+ <a class="gpsGo" href="https://www.google.com/maps/dir/?api=1&amp;destination=${loc.join(',')}" target="_blank" rel="noopener noreferrer">${icon('Navigation',18)}${gpsLabel('directions')}</a></div>
+ <div class="gpsHeading">${icon('History',19)}<h2>${gpsLabel('recent')}</h2>${index?btn('gpsStop:0',gpsLabel('back'),'link'):''}</div>
+ ${rows||`<small>${gpsLabel('none')}</small>`}`;
 }
 
-let gpsMap=null,gpsLayer=null,gpsAssets=null;
-const gpsLast=new Map();
-function gpsDefault(){
- const list=gpsDevices(),last=gpsLast.get(key());
- return list.find(x=>x.id===last)?.id||list[0]?.id||'empty';
-}
+let gpsMap=null,gpsPin=null,gpsAssets=null;
 function gpsLeave(){
- if(gpsMap)gpsMap.remove();
- gpsMap=gpsLayer=null;
+ gpsMap?.remove();
+ gpsMap=gpsPin=null;
 }
 function gpsMount(scroll){
+ const d=gpsSelected();
+ if(d){
+   gpsLast.set(key(),d.id);
+   if(!d.fixTimes&&canOperate(d)){gpsSeedTimes(d);storeDeviceBook()}
+ }
  app.innerHTML=gpsScreen();
  localize(app);
  $('main').scrollTop=scroll;
- const frame=$('.gpsFleet iframe');
- if(frame){
-   frame.addEventListener('load',()=>frame.parentElement?.querySelector('.gpsLoading')?.remove(),{once:true});
-   return;
- }
- const d=gpsDevices().find(x=>x.id===arg);
- if(d){gpsLast.set(key(),d.id);gpsPlot(d,0)}
-}
-function gpsRefresh(d,index=0){
- const panel=$('#gpsPanel');
- if(!panel)return;
- panel.innerHTML=gpsPanel(d,index);localize(panel);
- gpsPlot(d,index);
+ if(d)gpsPlot(d,0);
 }
 function gpsSelectStop(index){
- const d=gpsDevices().find(x=>x.id===arg);
+ const d=gpsSelected();
  if(!d||!Number.isInteger(index)||index<0||index>=gpsStops(d).length)return;
- if(playing){clearInterval(playing.timer);playing=null}
- gpsRefresh(d,index);$('main').scrollTop=0;
+ $('#gpsPanel').innerHTML=gpsPanel(d,index);
+ gpsPlot(d,index);
+ $('main').scrollTop=0;
 }
-// Load the local map library only for paired devices.
 function gpsLibrary(){
  if(!gpsAssets)gpsAssets=Promise.all(['css','js'].map(ext=>new Promise((resolve,reject)=>{
    const node=document.createElement(ext==='js'?'script':'link');
@@ -107,35 +121,29 @@ function gpsLibrary(){
  })));
  return gpsAssets;
 }
+function gpsCenter(){
+ if(gpsPin)gpsMap.setView(gpsPin.getLatLng(),16,{animate:false});
+}
 async function gpsPlot(d,index){
  const el=$('#gpsBase'),fallback=$('#gpsFallback');
- const stops=gpsStops(d),selected=stops[index];
- const simple=[[33,62],[58,42],[78,66]];
- const [x,y]=simple[selected];
- fallback.innerHTML=`<svg class="trail" viewBox="0 0 100 100" preserveAspectRatio="none"><polyline points="${stops.map(p=>simple[p].join(',')).join(' ')}" fill="none" stroke="#1264e8" stroke-width="1" stroke-dasharray="2 1"/></svg><div class="marker" style="left:${x}%;top:${y}%">${icon('Bike')}</div>`;
- const points=stops.map(i=>gpsPoints[country][i]);
+ const point=gpsStops(d)[index],coords=gpsPoints[country][point];
+ const symbol=icon(index?'MapPin':'Bike',25);
+ const [x,y]=[[45,59],[36,42],[65,48]][point];
+ fallback.innerHTML=`<div class="gpsPin" style="left:${x}%;top:${y}%">${symbol}</div>`;
  const version=el.dataset.plot=String(+(el.dataset.plot||0)+1);
  try{await gpsLibrary()}catch{gpsAssets=null;return}
  if(!el.isConnected||el.dataset.plot!==version)return;
  if(!gpsMap){
-   const map=gpsMap=L.map(el,{zoomControl:false,scrollWheelZoom:false,attributionControl:false});
+   const map=gpsMap=L.map(el,{zoomControl:false,scrollWheelZoom:true,attributionControl:false});
    L.control.attribution({prefix:false}).addTo(map);
-   L.control.zoom({position:'topright'}).addTo(map);
    const tiles=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{
      maxZoom:19,attribution:'&copy; <a target="_blank" rel="noopener" href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
    });
    tiles.on('tileload',()=>{el.classList.add('ready');fallback.hidden=true});
    tiles.addTo(map);
-   gpsLayer=L.layerGroup().addTo(map);
  }
- gpsLayer.clearLayers();
- gpsMap.fitBounds(points,{paddingTopLeft:[40,90],paddingBottomRight:[56,65],maxZoom:15,animate:false});
- if(points.length>1)L.polyline(points,{color:'#196ced',weight:4,dashArray:'6 7'}).addTo(gpsLayer);
- for(const p of new Set(stops)){
-   if(p===selected)continue;
-   L.circleMarker(gpsPoints[country][p],{radius:8,weight:3,color:'#fff',fillColor:'#1167ec',fillOpacity:1})
-    .on('click',()=>gpsSelectStop(stops.indexOf(p))).addTo(gpsLayer);
- }
- const marker=L.divIcon({className:'gpsPin',html:icon('Bike',23),iconSize:[42,42]});
- L.marker(points[index],{icon:marker,title:tr(m.areas[selected])}).addTo(gpsLayer);
+ gpsPin?.remove();
+ gpsMap.setView(coords,16,{animate:false});
+ const marker=L.divIcon({className:'gpsPin',html:symbol,iconSize:[50,50]});
+ gpsPin=L.marker(coords,{icon:marker,interactive:false,keyboard:false}).addTo(gpsMap);
 }
