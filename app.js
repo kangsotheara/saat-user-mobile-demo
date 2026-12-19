@@ -24,7 +24,7 @@ let country=Object.hasOwn(markets,requestedMarket)?requestedMarket:
   Object.hasOwn(markets,preferences.market)?preferences.market:'KH';
 let lang=languageForMarket(country,params.get('lang') ??
   (params.has('trial') || requestedMarket ? undefined : preferences[country]||'en'));
-let phone='demo', m=markets[country], s, page='', arg='', views=[], filter='All', query='', quantity=1, referral=null;
+let phone='demo', m=markets[country], s, page='', arg='', views=[], filter='All', query='', quantity=1, playing, referral=null;
 const transient={};
 const key=()=> 'saat.customer.v1.'+country+'.'+phone;
 function restore(){
@@ -53,7 +53,7 @@ function header(){
  ${btn('activity',icon('Bell')+(s.read&&!inbox().length&&!refUnread()?'':'<i></i>'),'round','Notifications')}</div></div></header>`
 }
 function hero(){
- const d=gpsCurrent();
+ let d=s.devices.find(d=>d.type==='gps');
  return `<section class="hero"><div class="intro"><div class="eyebrow">${icon('Radio',17)} GPS TRACKER ${d?online(d):''}</div><h1 ${d?.custom?"data-raw":""}>${d?esc(d.name):'Add a tracker'}</h1>
  <div class="address">${icon('MapPin',16)} <span>${d?esc(position(d)):m.city}</span></div>
  ${btn(d?'gpsMine:'+d.id:'add',icon(d?'Navigation':'Plus',17)+(d?'Track location':'Add device'),'track')}</div></section>`
@@ -87,7 +87,6 @@ function device(){
  if(!d)return empty('Device removed.','devices','My devices');
  const settings=canOperate(d)?heading('Device settings')+'<div class="box">'+
    item('rename:'+d.id,'Pencil','Rename device',d.name)+
-   (d.type==='gps'&&d.online?item('ping:'+d.id,'MapPin','Simulate next update',position(d)):'')+
    item('offline:'+d.id,'Radio','Simulate '+(d.online?'offline':'online'),'Demo connection')+
    (d.owner===phone?item('remove:'+d.id,'Trash2','Remove device','Unpair from this account','#d3434b'):'')+'</div>':'';
  const top=switchPanel()+deviceAccess(d);
@@ -221,6 +220,10 @@ function render(){
  if(!routed.includes(page)&&(location.hash==='#/network'||routed.includes(location.hash.slice(2))))history.replaceState(null,'',location.pathname+location.search);
  const previousScroll=$('main')?.scrollTop || 0;
  const previousStrip=$('.nearbyStrip')?.scrollLeft || 0;
+ if(playing && (!canOperate(s.devices.find(d=>d.id===arg))||page!=='gps'||playing.id!==arg||!s.devices.find(d=>d.id===arg)?.online)){
+  clearInterval(playing.timer);
+  playing=null
+ }
  if(page==='gps'){gpsMount(previousScroll);return}
  if(page==='scan')return mountScan();
  if(authPages.includes(page)){app.innerHTML=access.form();access.mount();$('main').scrollTop=previousScroll;return}
@@ -235,7 +238,6 @@ function render(){
  if(active)active.setAttribute('aria-current','page');
 }
 function go(next,id='',replace=false){
- if(next==='gps'&&!id)id=gpsDefault();
  if(page==='payment'&&next!=='order'){replace=true}
  if(!replace&&page&&page!==next)views.push([page,arg,filter,query,$('main')?.scrollTop||0]);
  page=next;arg=id;query='';filter='All';quantity=1;
@@ -260,13 +262,13 @@ function action(a,id){
  if(a.startsWith('ref')&&a!=='refer')return refAction(a,id);
  if(a.startsWith('shop'))return shopAction(a,id);
  if(a.startsWith('iot'))return iotAction(a,id);
- if(['rename','toggle','offline','ping'].includes(a)&&!canOperate(d))return;
+ if(['rename','toggle','offline','live','ping'].includes(a)&&!canOperate(d))return;
  if(['remove','unpair'].includes(a)&&deviceRole(d)!=='owner')return;
  if(country==='KH'&&a.startsWith('aw'))return bankAction(a,id);
  switch(a){
  case 'close':return;
  case 'back':return back();
- case 'login':views=[];access.cancel();phone='demo';return go('login','',true);
+ case 'login':if(playing){clearInterval(playing.timer);playing=null}views=[];access.cancel();phone='demo';return go('login','',true);
  case 'authUI':return access.action(id);
  case 'country':return sheet('Country',Object.entries(markets).map(([k,v])=>
    btn('switch:'+k,`<span class="flag">${flags[k]}</span><span class="grow"><b>${v.name}</b><small>${k} · ${v.code} · ${languageNames[localLanguage[k]]} / English</small></span>${country===k?icon('Check'):''}`,'row')).join(''));
@@ -289,27 +291,35 @@ function action(a,id){
  case 'allUsage':return go('usage','',true);
  case 'add':return addDevice();
  case 'scan':return scan();
- case 'gps':return go('gps');
+ case 'gps':if(page!=='gps'||arg)return go('gps');return;
  case 'gpsMine':{
-   if(!gpsDevices().some(x=>x.id===id))return;
+   const active=gpsDevices();
+   if(id&&!active.some(x=>x.id===id))return;
    if(page==='device'&&views.at(-1)?.[0]==='gps'&&views.at(-1)[1]===id)return back();
-   return go('gps',id);
+   if(page==='gps'&&arg&&!id)return gpsPicker();
+   return go('gps',id||gpsDefault());
  }
  case 'gpsPick':return gpsPicker();
  case 'gpsStop':return gpsSelectStop(+id);
  case 'gpsDevice':return views.at(-1)?.[0]==='device'&&views.at(-1)[1]===id?back():go('device',id);
- case 'gpsCenter':return gpsCenter();
+ case 'gpsOptions':return gpsOptions();
+ case 'gpsReload':return render();
  case 'rename':return sheet('Rename device',`<form id="rename"><label>Device name<input name="title" required maxlength="32" value="${esc(d.name)}"></label><button class="primary">Save name</button></form>`);
  case 'remove':return sheet('Remove '+d.name+'?',(d.shares.length?'<p>'+tr('Removing this device ends all shared access.')+'</p>':'')+primary('unpair:'+id,'Confirm removal'));
  case 'unpair':if(!dropDevice(d))return;saveDevices();record('Device removed',d.name);views=[];return go('devices','',true);
  case 'offline':d.online=!d.online;storeDeviceBook();record(d.name,d.online?'Online':'Offline');return render();
+ case 'live':
+ if(page!=='gps'||d.type!=='gps'||arg!==id)return;
+ if(playing){clearInterval(playing.timer);playing=null}
+ else if(d.online){playing={id,timer:setInterval(()=>{if(!dlg.open&&!document.hidden)action('ping',id)},4500)}}
+ else return toast('Reconnect the tracker to play a route.');
+ return gpsRefresh(d);
  case 'toggle':case 'ping':
  if(!d.online)return toast('Device is offline. Reconnect in device settings.');
- if(a==='ping'){
-   if(d.type!=='gps')return;
-   gpsAdvance(d);record(d.name,position(d));
- }else{d.active=!d.active;record(d.name,d.type==='lock'?(d.active?'Locked':'Unlocked'):(d.active?'On':'Off'))}
- storeDeviceBook();return render();
+ if(a==='ping'){d.trips??=[m.areas[d.point],m.areas[2],m.areas[1]];d.point=(d.point+1)%3;d.trips.unshift(m.areas[d.point]);d.trips=d.trips.slice(0,5);record(d.name,position(d))}
+ else{d.active=!d.active;record(d.name,d.type==='lock'?(d.active?'Locked':'Unlocked'):(d.active?'On':'Off'))}
+ storeDeviceBook();if(a==='ping'&&page==='gps'&&arg===id)return gpsRefresh(d);
+ return render();
  case 'filter':filter=id;document.querySelectorAll('.chips button').forEach(el=>el.classList.toggle('selected',el.dataset.do==='filter:'+id));$('#results').innerHTML=results();localize($('#results'));return;
  case 'clear':filter='All';query='';return render();
  case 'save':s.saved=s.saved.includes(+id)?s.saved.filter(i=>i!==+id):[...s.saved,+id];save();return render();
