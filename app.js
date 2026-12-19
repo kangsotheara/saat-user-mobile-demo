@@ -102,7 +102,7 @@ function scan(context=''){
 window.addEventListener('hashchange',()=>{
  if(page==='scan'&&location.hash!=='#/scan')back();
  else if(location.hash==='#/network'&&!authPages.includes(page)&&!dlg.open)refAction('refVisit','E');
- else if(['usage','cards','wallet','receive','devices','gps','addresses','market','orders','refer'].includes(location.hash.slice(2))&&!authPages.includes(page)&&!dlg.open)go(location.hash.slice(2));
+ else if(['usage','cards','wallet','receive','devices','gps','nearby','addresses','market','orders','refer'].includes(location.hash.slice(2))&&!authPages.includes(page)&&!dlg.open)go(location.hash.slice(2));
  else if(location.hash==='#/scan'&&!authPages.includes(page)&&!dlg.open)scan();
 });
 // Vending locations and merchandise
@@ -123,9 +123,6 @@ function stationPreview(i){
 function stationRow(i){
  const [name,pic,type,price,unit,x,y,place]=stations[i];
  return btn('station:'+i,`${img(pic)}<span class="grow"><b>${name}</b><small>${area()} · ${place}</small></span><span class="distance">${meters(i)}<small class="${i===4?'warn':'green'}">${i===4?'Offline':'Available'}</small></span>`,'row')
-}
-function nearbyMap(ids,route=false){
- return `<div class="map">${route?`<svg viewBox="0 0 100 100" class="trail" preserveAspectRatio="none"><path d="M43 50L${stations[ids[0]][5]} 50 V${stations[ids[0]][6]}" fill="none" stroke="#1966eb" stroke-width="1.2" stroke-dasharray="2 1"/></svg>`:''}<i class="me"></i>${ids.map(i=>btn('station:'+i,icon(['Droplets','Coffee','Snowflake','WashingMachine','ShoppingBag','Zap','Droplets'][i],18),'marker '+(i===4?'off':''),stations[i][0]).replace('<button',`<button style="left:${stations[i][5]}%;top:${stations[i][6]}%"`)).join('')}<span class="maplabel">Sample map · ${area()}</span></div>`
 }
 const search=(hint,choices)=>`<label class="search">${icon('Search',20)}<input id="search" aria-label="Search" type="search" placeholder="${hint}" value="${esc(query)}"></label><div class="chips">${choices.map(n=>btn('filter:'+n,n,filter===n?'selected':'')).join('')}</div><div id="results">${results()}</div>`;
 function results(){
@@ -213,8 +210,9 @@ function content(){
 }
 function render(){
  disposeScan?.();
+ nearLeave();
  gpsLeave();
- const routed=['usage','cards','wallet','receive','devices','gps','addresses','market','orders','refer'];
+ const routed=['usage','cards','wallet','receive','devices','gps','nearby','addresses','market','orders','refer'];
  const route=page==='refer'&&phone===refSamples.E?'network':page;
  if(routed.includes(page)&&location.hash!=='#/'+route)history.replaceState(null,'','#/'+route);
  if(!routed.includes(page)&&(location.hash==='#/network'||routed.includes(location.hash.slice(2))))history.replaceState(null,'',location.pathname+location.search);
@@ -231,6 +229,7 @@ function render(){
  const body=content();
  app.innerHTML=header()+`<main class="${page==='home'?'wide':''}">${page!=='home'?`<div class="pageTitle">${ib('back','ChevronLeft','Back')}<h1 ${page==='device'&&s.devices.find(d=>d.id===arg)?.custom?'data-raw':''}>${esc(title)}</h1>${['market','product'].includes(page)?cartBtn():''}</div>`:''}${body}</main>${nav()}`
  localize(app)
+ if(page==='nearby'||page==='station')nearMount();
  if(page==='cards'&&country==='KH')mountCardDeck();
  $('main').scrollTop=previousScroll;
  if($('.nearbyStrip'))$('.nearbyStrip').scrollLeft=previousStrip;
@@ -258,6 +257,7 @@ function action(a,id){
  const d=s.devices.find(d=>d.id===id);
  if(dlg.open)dlg.close();
  if((a==='shopPlace'||a==='checkout')&&$('#refInput')?.value?.trim())return refApply($('#refInput').value);
+ if(['nearIn','nearOut','nearCenter','nearAll'].includes(a))return nearAction(a);
  if(/^po[A-Z]/.test(a))return payAction(a,id);
  if(a.startsWith('ref')&&a!=='refer')return refAction(a,id);
  if(a.startsWith('shop'))return shopAction(a,id);
@@ -320,7 +320,7 @@ function action(a,id){
  else{d.active=!d.active;record(d.name,d.type==='lock'?(d.active?'Locked':'Unlocked'):(d.active?'On':'Off'))}
  storeDeviceBook();if(a==='ping'&&page==='gps'&&arg===id)return gpsRefresh(d);
  return render();
- case 'filter':filter=id;document.querySelectorAll('.chips button').forEach(el=>el.classList.toggle('selected',el.dataset.do==='filter:'+id));$('#results').innerHTML=results();localize($('#results'));return;
+ case 'filter':filter=id;document.querySelectorAll('.chips button').forEach(el=>el.classList.toggle('selected',el.dataset.do==='filter:'+id));refreshSearchResults();return;
  case 'clear':filter='All';query='';return render();
  case 'save':s.saved=s.saved.includes(+id)?s.saved.filter(i=>i!==+id):[...s.saved,+id];save();return render();
  case 'plus':case 'minus':case 'buy':return changeQty(id,a==='buy'?quantity:a==='plus'?1:-1);
@@ -363,7 +363,7 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('input',e=>{
  const el=e.target;
- if(el.id==='search'){query=el.value;$('#results').innerHTML=results();localize($('#results'))}
+ if(el.id==='search'){query=el.value;refreshSearchResults()}
  if(el.closest('#auth'))access.change(el);
 });
 document.addEventListener('submit',e=>{
@@ -398,7 +398,7 @@ if(/^[A-Z0-9]{1,12}$/i.test(params.get('ref')||'')){
  const i=Number(params.get('product'));
  referral={product:params.has('product')&&goods[i]?i:null,code:params.get('ref')};
 }
-const demoRoutes=['network','scan','usage','cards','wallet','receive','devices','gps','addresses','market','orders','refer'];
+const demoRoutes=['network','scan','usage','cards','wallet','receive','devices','gps','nearby','addresses','market','orders','refer'];
 if(params.has('login')||(!params.has('trial')&&!demoRoutes.includes(initialPage)&&!referral))go('login');
 else if(initialPage==='network'&&!referral)refAction('refVisit','E');
-else {enter();if(location.hash==='#/scan')scan();else if(['usage','cards','wallet','receive','devices','gps','addresses','market','orders','refer'].includes(initialPage))go(initialPage)}
+else {enter();if(location.hash==='#/scan')scan();else if(['usage','cards','wallet','receive','devices','gps','nearby','addresses','market','orders','refer'].includes(initialPage))go(initialPage)}
