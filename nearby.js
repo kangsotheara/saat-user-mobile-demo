@@ -10,8 +10,8 @@ const nearbyCopy={
 };
 const nearText=k=>nearbyCopy[k][{en:0,km:1,vi:2,lo:3}[lang]];
 const nearTypes={
- Water:['Droplets','#1164ed'],Coffee:['Coffee','#c56016'],Ice:['Snowflake','#0284b4'],
- Laundry:['WashingMachine','#7548cd'],Snacks:['ShoppingBag','#bd4a7b'],EV:['Zap','#078865']
+ Coffee:['Coffee','#c56016'],Ice:['Snowflake','#0284b4'],
+ Laundry:['WashingMachine','#7548cd'],Vending:['ShoppingBag','#bd4a7b'],EV:['Zap','#078865']
 };
 const nearOrigin=()=>gpsPoints[country][s.area];
 function nearCoord(i){
@@ -19,10 +19,10 @@ function nearCoord(i){
  const bearing=[-67,48,174,-127,86,-11,154][(i+stations.length-s.area)%stations.length]*Math.PI/180;
  return [lat+metersNorth*Math.cos(bearing),lng+metersNorth*Math.sin(bearing)/Math.cos(lat*Math.PI/180)];
 }
-function nearbyMap(ids,detail=false){
+function nearbyMap(ids,detail=false,machineId=''){
  if(!ids.length)return '';
  return `<section class="nearMap${detail?' nearDetail':''}" data-raw>
- <div class="nearSurface" data-ids="${ids.join(',')}" aria-label="${tr('Nearby vending')}"></div>
+ <div class="nearSurface" data-ids="${ids.join(',')}" data-machine="${esc(machineId)}" aria-label="${tr('Nearby vending')}"></div>
  <span class="nearSample">${tr('Sample map')}</span>
  <div class="nearZoom">${ib('nearIn','Plus',nearText('in'),'') + ib('nearOut','Minus',nearText('out'),'')}</div>
  ${ib('nearCenter','LocateFixed',nearText('center'),'nearCenter')}
@@ -40,13 +40,16 @@ function nearGroups(ids,project){
  }
  return groups.map(g=>g.ids);
 }
-function nearMarker(ids){
- const i=ids[0],[name,,type,,,,,place]=stations[i];
- const [symbol,color]=nearTypes[type],multi=ids.length>1;
+function nearMarker(ids,machineId){
+ const i=ids[0],id=machineId||stationCodes[i],multi=ids.length>1;
+ const [,,type,,,,,place]=stations[i],model=stationIdentity(id);
+ const [symbol,color]=nearTypes[type]||[model.symbol,model.color];
+ const state=multi?null:machineState(id);
  const label=multi?nearText('group')+' ('+ids.length+')':
-   [tr(name),tr(place),meters(i),tr(i===4?'Offline':'Available')].join(' · ');
- const face=multi?ids.length:icon(symbol,20);
- return {label,html:`<span style="--pin:${multi?'#143e83':i===4?'#707e91':color}">${face}</span>`};
+   [tr(model.name),tr(place),meters(i),machineStatusText(state)].join(' · ');
+ const badge=multi?'':!state.online?'unknown':state.available?'ready':'blocked';
+ const face=multi?ids.length:icon(symbol,20)+`<i class="${badge}" aria-hidden="true"></i>`;
+ return {label,html:`<span style="--pin:${multi?'#143e83':!state.online?'#707e91':color}">${face}</span>`};
 }
 let nearActive=null,nearMemory=null;
 function nearLeave(){
@@ -100,7 +103,7 @@ async function nearMount(){
  function draw(){
    layer.clearLayers();
    for(const group of nearGroups(ids,i=>map.latLngToLayerPoint(nearCoord(i)))){
-     const {label,html}=nearMarker(group),multi=group.length>1;
+     const {label,html}=nearMarker(group,el.dataset.machine),multi=group.length>1;
      const pos=multi?L.latLngBounds(group.map(nearCoord)).getCenter():nearCoord(group[0]);
      const marker=L.marker(pos,{title:label,keyboard:!detail,interactive:!detail,
        icon:L.divIcon({className:'nearPin'+(multi?' nearGroup':''),html,iconSize:[44,44]})}).addTo(layer);

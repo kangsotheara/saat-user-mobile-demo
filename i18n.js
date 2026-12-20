@@ -46,6 +46,13 @@ Usage receipt|បង្កាន់ដៃប្រើម៉ាស៊ីន|Biên
 Completed|រួចរាល់|Hoàn tất|ສຳເລັດ
 Date and time|កាលបរិច្ឆេទ និងម៉ោង|Ngày giờ|ວັນ ແລະ ເວລາ
 Machine ID|លេខសម្គាល់ម៉ាស៊ីន|Mã máy|ລະຫັດເຄື່ອງ
+Machine owner|ម្ចាស់ម៉ាស៊ីន|Chủ máy|ເຈົ້າຂອງເຄື່ອງ
+Last filter change|ប្តូរតម្រងទឹកចុងក្រោយ|Lần thay lõi lọc gần nhất|ປ່ຽນໄສ້ຕອງຄັ້ງລ່າສຸດ
+Next filter change|ប្តូរតម្រងទឹកលើកក្រោយ|Lần thay lõi lọc tiếp theo|ປ່ຽນໄສ້ຕອງຄັ້ງຕໍ່ໄປ
+Plastic bottles saved|ចំនួនដបប្លាស្ទិកដែលបានកាត់បន្ថយ|Số chai nhựa đã tiết kiệm|ຈຳນວນຂວດພລາສຕິກທີ່ຫຼຸດການໃຊ້
+Estimated at 500 mL per bottle|គិតតាមចំណុះ ៥០០ មីលីលីត្រក្នុងមួយដប|Ước tính mỗi chai 500 ml|ຄິດໄລ່ໂດຍປະມານ 500 ມລ ຕໍ່ຂວດ
+Machine total|សរុបនៅម៉ាស៊ីននេះ|Tổng tại máy này|ລວມຢູ່ເຄື່ອງນີ້
+Saved by you|អ្នកបានកាត់បន្ថយ|Bạn đã tiết kiệm|ທ່ານຫຼຸດການໃຊ້ໄດ້
 Unit price|តម្លៃឯកតា|Đơn giá|ລາຄາຕໍ່ໜ່ວຍ
 Receipt ID|លេខបង្កាន់ដៃ|Mã biên nhận|ເລກໃບຮັບເງິນ
 Use machine|ប្រើម៉ាស៊ីន|Sử dụng máy|ໃຊ້ເຄື່ອງ
@@ -194,11 +201,115 @@ Shop replacement|ទិញតម្រងថ្មី|Mua lõi thay thế|ຊື
 Simulate unlock|សាកដោះសោ|Thử mở khóa|ລອງປົດລັອກ
 Simulate lock|សាកចាក់សោ|Thử khóa|ລອງລັອກ
 Switch power|បើកឬបិទភ្លើង|Bật hoặc tắt điện|ເປີດ ຫຼື ປິດໄຟ
+RO System|ប្រព័ន្ធចម្រោះទឹក RO|Hệ thống RO|ລະບົບກອງນ້ຳ RO
+Alkaline Water|ទឹកអាល់កាឡាំង|Nước kiềm|ນ້ຳດ່າງ
 Water refill|ច្រកទឹក|Máy nước uống|ຕູ້ຕື່ມນ້ຳ
 Coffee station|ម៉ាស៊ីនកាហ្វេ|Máy cà phê|ຕູ້ກາເຟ
 Ice vending|ម៉ាស៊ីនលក់ទឹកកក|Máy bán đá|ຕູ້ຂາຍນ້ຳກ້ອນ
 Wash & dry|បោក និងសម្ងួត|Giặt sấy|ຊັກ ແລະ ອົບ
 Snack vending|ម៉ាស៊ីនលក់អាហារ|Máy bán đồ ăn nhẹ|ຕູ້ຂາຍອາຫານຫວ່າງ
+Vending machine|ម៉ាស៊ីនលក់ស្វ័យប្រវត្តិ|Máy bán hàng tự động|ຕູ້ຂາຍສິນຄ້າອັດຕະໂນມັດ
+Dispensing|កំពុងបញ្ចេញទំនិញ|Đang nhả hàng|ກຳລັງຈ່າຍສິນຄ້າ
+View full menu|មើលទំនិញទាំងអស់|Xem toàn bộ sản phẩm|ເບິ່ງສິນຄ້າທັງໝົດ
+Product menu|បញ្ជីទំនិញ|Danh sách sản phẩm|ລາຍການສິນຄ້າ
+Popular picks|ទំនិញពេញនិយម|Sản phẩm phổ biến|ສິນຄ້າຍອດນິຍົມ
+Products|ទំនិញ|Sản phẩm|ສິນຄ້າ
+Search products|ស្វែងរកទំនិញ|Tìm sản phẩm|ຄົ້ນຫາສິນຄ້າ
+In stock only|តែទំនិញមានស្តុក|Chỉ hiện hàng có sẵn|ສະເພາະທີ່ມີສິນຄ້າ
+Drinks|ភេសជ្ជៈ|Đồ uống|ເຄື່ອງດື່ມ
+View cart|មើលកន្ត្រក|Xem giỏ hàng|ເບິ່ງກະຕ່າ
+Update cart|កែប្រែកន្ត្រក|Cập nhật giỏ hàng|ອັບເດດກະຕ່າ
+Clear cart|សម្អាតកន្ត្រក|Xóa giỏ hàng|ລ້າງກະຕ່າ
+Report issue|រាយការណ៍បញ្ហា|Báo sự cố|ແຈ້ງບັນຫາ
+Item not dispensed|មិនបានទទួលទំនិញ|Máy không nhả hàng|ຕູ້ບໍ່ຈ່າຍສິນຄ້າ
+Payment issue|បញ្ហាទូទាត់|Lỗi thanh toán|ບັນຫາການຈ່າຍເງິນ
+Machine damaged|ម៉ាស៊ីនខូច|Máy bị hỏng|ຕູ້ເສຍ
+Cooling issue|បញ្ហាប្រព័ន្ធត្រជាក់|Lỗi làm lạnh|ລະບົບທຳຄວາມເຢັນມີບັນຫາ
+Demo only. Reports stay on this device.|សាកល្បងប៉ុណ្ណោះ។ របាយការណ៍រក្សាទុកលើឧបករណ៍នេះ។|Bản demo. Báo cáo chỉ lưu trên thiết bị này.|ສາທິດເທົ່ານັ້ນ. ບັນທຶກລາຍງານໄວ້ໃນອຸປະກອນນີ້.
+Report saved in activity.|បានរក្សាទុករបាយការណ៍ក្នុងសកម្មភាព។|Đã lưu báo cáo trong hoạt động.|ບັນທຶກລາຍງານໃນກິດຈະກຳແລ້ວ.
+Bottled water|ទឹកដប|Nước đóng chai|ນ້ຳດື່ມບັນຈຸຂວດ
+Still water|ទឹកសុទ្ធគ្មានហ្គាស|Nước không ga|ນ້ຳດື່ມບໍ່ອັດລົມ
+Cola|កូឡា|Cola|ໂຄລາ
+Sparkling cola|កូឡាមានហ្គាស|Nước ngọt cola có ga|ນ້ຳອັດລົມໂຄລາ
+Orange juice|ទឹកក្រូច|Nước cam|ນ້ຳໝາກກ້ຽງ
+Orange juice with pulp|ទឹកក្រូចមានសាច់ក្រូច|Nước cam có tép|ນ້ຳໝາກກ້ຽງມີເນື້ອ
+Lemon soda|សូដាក្រូចឆ្មា|Soda chanh|ໂຊດາໝາກນາວ
+Sparkling lemon drink|ភេសជ្ជៈក្រូចឆ្មាមានហ្គាស|Nước chanh có ga|ນ້ຳໝາກນາວອັດລົມ
+Latte|កាហ្វេឡាតេ|Latte|ລາເຕ້
+Coffee with milk|កាហ្វេទឹកដោះគោ|Cà phê sữa|ກາເຟນົມ
+Milk|ទឹកដោះគោ|Sữa|ນົມ
+Whole milk|ទឹកដោះគោពេញជាតិខ្លាញ់|Sữa nguyên kem|ນົມສົດເຕັມໄຂມັນ
+Strawberry milk|ទឹកដោះគោស្ត្របឺរី|Sữa dâu|ນົມສະຕໍເບີຣີ
+Milk with strawberry flavor|ទឹកដោះគោរសជាតិស្ត្របឺរី|Sữa hương dâu tây|ນົມລົດສະຕໍເບີຣີ
+Coconut water|ទឹកដូង|Nước dừa|ນ້ຳໝາກພ້າວ
+Young coconut water|ទឹកដូងខ្ចី|Nước dừa non|ນ້ຳໝາກພ້າວອ່ອນ
+Peach iced tea|តែទឹកកកផ្លែប៉េស|Trà đào lạnh|ຊາໝາກພີດເຢັນ
+Black tea with peach|តែខ្មៅរសជាតិផ្លែប៉េស|Trà đen vị đào|ຊາດຳລົດໝາກພີດ
+Cold brew|កាហ្វេឆុងត្រជាក់|Cà phê ủ lạnh|ກາເຟສະກັດເຢັນ
+Unsweetened black coffee|កាហ្វេខ្មៅគ្មានស្ករ|Cà phê đen không đường|ກາເຟດຳບໍ່ໃສ່ນ້ຳຕານ
+Popcorn|ពោតលីង|Bắp rang|ສາລີຄົ່ວ
+Salted popcorn|ពោតលីងដាក់អំបិល|Bắp rang muối|ສາລີຄົ່ວໃສ່ເກືອ
+Corn chips|នំពោត|Bánh ngô|ຂະໜົມສາລີ
+Spicy corn chips|នំពោតរសជាតិហឹរ|Bánh ngô cay|ຂະໜົມສາລີລົດເຜັດ
+Dried mango|ស្វាយក្រៀម|Xoài sấy|ໝາກມ່ວງແຫ້ງ
+Dried mango slices|ចំណិតស្វាយសម្ងួត|Xoài sấy lát|ໝາກມ່ວງແຫ້ງເປັນປ່ຽງ
+Gummy candy|ស្ករគ្រាប់ទន់|Kẹo dẻo|ເຂົ້າໜົມໜຽວ
+Fruit gummies|ស្ករគ្រាប់ទន់រសជាតិផ្លែឈើ|Kẹo dẻo trái cây|ເຂົ້າໜົມໜຽວລົດໝາກໄມ້
+Chocolate cookies|ខូគីសូកូឡា|Bánh quy sô cô la|ຄຸກກີ້ຊັອກໂກແລັດ
+Cookies with chocolate chips|ខូគីមានគ្រាប់សូកូឡា|Bánh quy nhân hạt sô cô la|ຄຸກກີ້ໃສ່ຊິ້ນຊັອກໂກແລັດ
+Instant noodles|មីកញ្ចប់|Mì ăn liền|ໝີ່ສຳເລັດຮູບ
+Add hot water before eating.|ចាក់ទឹកក្តៅមុនពេលញ៉ាំ។|Thêm nước nóng trước khi ăn.|ຕື່ມນ້ຳຮ້ອນກ່ອນກິນ.
+Seaweed|សារាយសមុទ្រ|Rong biển|ສາຫຼ່າຍທະເລ
+Roasted seaweed sheets|សារាយសមុទ្រអាំងជាបន្ទះ|Rong biển nướng dạng lá|ສາຫຼ່າຍທະເລອົບແຜ່ນ
+Peanuts|សណ្ដែកដី|Đậu phộng|ຖົ່ວດິນ
+Salted roasted peanuts|សណ្ដែកដីលីងដាក់អំបិល|Đậu phộng rang muối|ຖົ່ວດິນຄົ່ວເກືອ
+Butter cake|នំខេកប៊ឺ|Bánh bơ|ເຄັກເນີຍ
+Soft vanilla cake|នំខេកវ៉ានីឡាទន់|Bánh vani mềm|ເຄັກວານິລານຸ່ມ
+Croissant|នំក្រ័រសង់|Bánh sừng bò|ຄົວຊອງ
+Flaky butter pastry|នំប៊ឺស្រទាប់ស្រួយ|Bánh bơ ngàn lớp|ເຂົ້າໜົມເນີຍຫຼາຍຊັ້ນ
+Menu|មុខទំនិញ|Danh sách sản phẩm|ລາຍການສິນຄ້າ
+Availability|ស្ថានភាពស្តុក|Tình trạng hàng|ສະຖານະສິນຄ້າ
+Sold out|អស់ស្តុក|Hết hàng|ໝົດແລ້ວ
+Unavailable|មិនអាចប្រើបាន|Không khả dụng|ບໍ່ພ້ອມໃຊ້
+Availability unknown|មិនដឹងថាអាចប្រើបានឬអត់|Chưa rõ khả năng sử dụng|ບໍ່ຮູ້ວ່າພ້ອມໃຊ້ຫຼືບໍ່
+Stock unknown|មិនដឹងចំនួនស្តុក|Chưa rõ tồn kho|ບໍ່ຮູ້ຈຳນວນສິນຄ້າ
+Filter replacement in progress|កំពុងប្តូរតម្រងទឹក|Đang thay lõi lọc|ກຳລັງປ່ຽນໄສ້ກອງນ້ຳ
+Out of coffee beans|អស់គ្រាប់កាហ្វេ|Hết hạt cà phê|ເມັດກາເຟໝົດ
+Out of ice|អស់ទឹកកក|Hết đá|ນ້ຳກ້ອນໝົດ
+All machines in use|ម៉ាស៊ីនទាំងអស់កំពុងប្រើប្រាស់|Tất cả máy đang được sử dụng|ທຸກເຄື່ອງກຳລັງຖືກໃຊ້ງານ
+All chargers in use|ឧបករណ៍សាកទាំងអស់កំពុងប្រើប្រាស់|Tất cả trụ sạc đang được sử dụng|ທຸກຈຸດສາກກຳລັງຖືກໃຊ້ງານ
+Restocking in progress|កំពុងបំពេញទំនិញ|Đang bổ sung hàng|ກຳລັງຕື່ມສິນຄ້າ
+All products sold out|ទំនិញទាំងអស់អស់ស្តុក|Tất cả sản phẩm đã hết hàng|ສິນຄ້າໝົດທຸກລາຍການ
+No products available|គ្មានទំនិញសម្រាប់លក់|Không có sản phẩm để bán|ບໍ່ມີສິນຄ້າສຳລັບຂາຍ
+In stock|មានស្តុក|Còn hàng|ມີສິນຄ້າ
+Slot|លេខ|Ô|ຊ່ອງ
+Price unavailable|មិនមានតម្លៃ|Chưa có giá|ຍັງບໍ່ມີລາຄາ
+No products to show|មិនមានទំនិញបង្ហាញទេ|Không có sản phẩm để hiển thị|ບໍ່ມີສິນຄ້າສະແດງ
+Cooling on|ប្រព័ន្ធត្រជាក់បានបើក|Đang làm lạnh|ກຳລັງເຮັດຄວາມເຢັນ
+Cooling off|ប្រព័ន្ធត្រជាក់បានបិទ|Đã tắt làm lạnh|ປິດຄວາມເຢັນແລ້ວ
+Cooling status unavailable|មិនមានព័ត៌មានអំពីប្រព័ន្ធត្រជាក់|Chưa rõ trạng thái làm lạnh|ບໍ່ຮູ້ສະຖານະຄວາມເຢັນ
+Simulated|ទិន្នន័យសាកល្បង|Mô phỏng|ຈຳລອງ
+Buy|ទិញ|Mua|ຊື້
+Buy now|ទិញឥឡូវនេះ|Mua ngay|ຊື້ດຽວນີ້
+Edit quantity|កែចំនួន|Sửa số lượng|ແກ້ໄຂຈຳນວນ
+Simulate card tap|សាកល្បងប៉ះកាត|Mô phỏng chạm thẻ|ຈຳລອງການແຕະບັດ
+Back to menu|ត្រឡប់ទៅបញ្ជីទំនិញ|Quay lại danh sách sản phẩm|ກັບໄປລາຍການສິນຄ້າ
+Collect your items from the tray.|សូមយកទំនិញរបស់អ្នកពីថាសទទួលទំនិញ។|Hãy lấy sản phẩm từ khay nhận hàng.|ກະລຸນາຮັບສິນຄ້າຈາກຖາດຮັບສິນຄ້າ.
+The menu changed. Choose your item again.|បញ្ជីទំនិញបានផ្លាស់ប្ដូរ។ សូមជ្រើសរើសទំនិញម្ដងទៀត។|Danh sách sản phẩm đã thay đổi. Vui lòng chọn lại.|ລາຍການສິນຄ້າປ່ຽນແລ້ວ. ກະລຸນາເລືອກສິນຄ້າອີກຄັ້ງ.
+Choose another item from the menu.|សូមជ្រើសរើសទំនិញផ្សេងពីបញ្ជី។|Hãy chọn sản phẩm khác trong danh sách.|ກະລຸນາເລືອກສິນຄ້າອື່ນໃນລາຍການ.
+Stock is unavailable while this machine is offline.|មិនអាចពិនិត្យស្តុកបានទេ ពេលម៉ាស៊ីននេះក្រៅបណ្ដាញ។|Không thể kiểm tra tồn kho khi máy ngoại tuyến.|ບໍ່ສາມາດກວດສອບສິນຄ້າໄດ້ເມື່ອຕູ້ອອບລາຍ.
+Potato chips|ដំឡូងបារាំងបំពង|Khoai tây lát|ມັນຝຣັ່ງທອດ
+Green tea|តែបៃតង|Trà xanh|ຊາຂຽວ
+Cashew nuts|គ្រាប់ស្វាយចន្ទី|Hạt điều|ໝາກມ່ວງຫິມະພານ
+Chocolate wafer|នំវ៉េហ្វឺរសូកូឡា|Bánh xốp sô cô la|ເວເຟີຊັອກໂກແລັດ
+Granola bar|នំគ្រាប់ធញ្ញជាតិ|Thanh ngũ cốc|ທັນຍາພືດອັດແທ່ງ
+Rice crackers|នំអង្ករស្រួយ|Bánh gạo giòn|ເຂົ້າແຕນ
+Thin, crispy potato slices with a pinch of sea salt.|ដំឡូងបារាំងបន្ទះស្តើងស្រួយ រោយអំបិលសមុទ្របន្តិច។|Khoai tây lát mỏng giòn, rắc một chút muối biển.|ມັນຝຣັ່ງແຜ່ນບາງກອບ ໂຮຍເກືອທະເລເລັກນ້ອຍ.
+Lightly sweetened green tea in a resealable bottle.|តែបៃតងផ្អែមតិច ក្នុងដបអាចបិទគម្របវិញបាន។|Trà xanh ít đường trong chai có nắp vặn.|ຊາຂຽວຫວານໜ້ອຍໃນຂວດທີ່ປິດຝາຄືນໄດ້.
+Roasted cashews with a light coating of salt.|គ្រាប់ស្វាយចន្ទីលីង រោយអំបិលបន្តិច។|Hạt điều rang phủ một lớp muối mỏng.|ໝາກມ່ວງຫິມະພານອົບໃສ່ເກືອເລັກນ້ອຍ.
+Crisp wafer layers with a cocoa filling and chocolate coating.|នំវ៉េហ្វឺរស្រួយច្រើនស្រទាប់ ស្នូលកាកាវ ស្រោបសូកូឡា។|Bánh xốp nhiều lớp giòn, nhân ca cao và phủ sô cô la.|ເວເຟີກອບຫຼາຍຊັ້ນ ໄສ້ໂກໂກ້ ເຄືອບຊັອກໂກແລັດ.
+A chewy oat bar with raisins and honey.|នំស្រូវអូតទន់ស្វិត លាយទំពាំងបាយជូរក្រៀម និងទឹកឃ្មុំ។|Thanh yến mạch dẻo với nho khô và mật ong.|ເຂົ້າໂອດອັດແທ່ງແບບນຸ່ມ ມີໝາກອະງຸ່ນແຫ້ງ ແລະ ນ້ຳເຜິ້ງ.
+Crunchy, lightly salted crackers made from puffed rice.|នំអង្ករស្រួយ ធ្វើពីអង្ករបំពង លាយអំបិលបន្តិច។|Bánh giòn làm từ gạo nổ, thêm chút muối.|ເຂົ້າແຕນກອບເຮັດຈາກເຂົ້າພອງ ໃສ່ເກືອເລັກນ້ອຍ.
 EV charging|សាករថយន្តអគ្គិសនី|Sạc xe điện|ສາກລົດໄຟຟ້າ
 Water|ទឹក|Nước|ນ້ຳ
 Coffee|កាហ្វេ|Cà phê|ກາເຟ

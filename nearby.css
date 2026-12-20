@@ -20,3 +20,8 @@
 .nearMap .leaflet-container{font-family:inherit}
 @media(max-width:355px){.nearAll{font-size:.78rem;padding:0 10px}}
 @media(max-height:530px){.nearMap{height:260px}}
+.nearPin span{position:relative}
+.nearPin i{position:absolute;right:-4px;bottom:-3px;border:2px solid white;border-radius:50%;width:14px;height:14px;box-shadow:0 1px 3px #17253a55}
+.nearPin i.ready{background:#00825b}
+.nearPin i.blocked{background:#c3530e}
+.nearPin i.unknown{background:#64748b}

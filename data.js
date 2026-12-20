@@ -25,14 +25,30 @@ const goods=[
  ['Cleaning spray',14,12000,'A 500 ml refillable spray bottle for washable surfaces.'],
  ['Smart plug','plug',42000,'Track energy use and switch a connected appliance on or off.']
 ];
+// Both water models share the Water category, per-litre price and refill flow.
+const waterModels={
+ ro:{name:'RO System',photo:0,symbol:'Droplets',color:'#1164ed',search:['RO water','Reverse osmosis']},
+ alkaline:{name:'Alkaline Water',photo:15,symbol:'AlkalineDrop',color:'#008779',search:[]}
+};
+// Fictional public owner names, filter service anchors and starting machine counters.
+// Scanner-only machines may share a map position but have their own service records.
+const waterMachines={
+ 'SW-TK001':{model:waterModels.ro,owner:{KH:'Sok Dara',VN:'Nguyễn Minh Anh',LA:'ສົມພອນ ວົງສາ'},service:'2026-11-12',bottles:12480},
+ 'SW-CM007':{model:waterModels.alkaline,owner:{KH:'Chan Sreypov',VN:'Trần Quốc Huy',LA:'ດາວພອນ ພົມມະວົງ'},service:'2026-12-03',bottles:8650},
+ 'SW-BK012':{model:waterModels.ro,owner:{KH:'Lim Vannak',VN:'Lê Thu Hà',LA:'ວິໄລ ສີສຸກ'},service:'2026-10-06',bottles:22160}
+};
+const waterStation=(id,x,y,place)=>{
+ const {name,photo}=waterMachines[id].model;
+ return [name,photo,'Water',100,'L',x,y,place];
+};
 const stations=[
- ['Water refill',0,'Water',100,'L',28,42,'Market entrance'],
+ waterStation('SW-TK001',28,42,'Market entrance'),
  ['Coffee station',2,'Coffee',4500,'cup',69,29,'City plaza'],
  ['Ice vending',1,'Ice',800,'kg',53,77,'Community park'],
  ['Wash & dry',5,'Laundry',9000,'cycle',82,64,'North arcade'],
- ['Snack vending',4,'Snacks',2500,'item',16,72,'Library'],
+ ['Vending machine',4,'Vending',2500,'item',16,72,'Library'],
  ['EV charging',6,'EV',1200,'kWh',48,20,'Parking lot'],
- ['Water refill',15,'Water',100,'L',64,52,'South gate']
+ waterStation('SW-CM007',64,52,'South gate')
 ];
 const seed=()=>({
  devices:[{type:'gps',id:'GPS-1024',name:'My scooter',online:true,battery:86,point:0},{type:'lock',id:'SL-2035',name:'Front door',online:true,battery:72,active:true},{type:'filter',id:'WF-3001',name:'Kitchen filter',online:true,life:68}],

@@ -32,3 +32,53 @@
  .usageLine .photo{width:43px;height:43px}
 }
 .primary+.map{margin-top:16px}
+.waterPhoto{display:inline-flex;position:relative;flex:none}
+.waterPhoto .waterBadge{position:absolute;right:-2px;bottom:-2px;display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--water-color);color:#fff;border:2px solid #fff;box-shadow:0 1px 3px #152d5026}
+.previewTop .waterPhoto{min-width:0;flex:0 1 58px}
+.previewTop .waterPhoto .photo{min-width:0;flex:auto}
+.previewTop .waterBadge{right:0;bottom:0}
+.waterDetails{--waterPad:clamp(12px,4vw,18px);margin-top:16px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.waterOwner,.waterImpact{padding:14px var(--waterPad)}
+.waterOwner{display:flex;align-items:center;gap:12px}
+.waterOwner .tile{width:39px;height:39px;border-radius:13px}
+.waterOwner small,.waterPair dt{font-size:.84rem;color:#526680;margin:0}
+.waterPair{margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.waterDetails>.waterPair{border-top:1px solid var(--line);padding:14px var(--waterPad)}
+.waterPair div{display:flex;flex-direction:column;justify-content:space-between;padding-right:10px}
+.waterPair div+div{border-left:1px solid #d8e4ec;padding:0 0 0 var(--waterPad)}
+.waterPair dd{margin:4px 0 0;font-weight:650;font-size:.96rem}
+.waterImpact{background:#edfaf5;color:#07664f}
+.waterImpact h2{font-size:1rem;letter-spacing:normal;display:flex;align-items:center;gap:7px}
+.waterImpact small,.waterImpact dt{color:#376b5e}
+.waterImpact .waterPair{margin-top:12px}
+.waterImpact dd{font-size:1.35rem;line-height:1.2}
+.waterImpact .waterPair div+div{border-color:#c5e6d9}
+@media(min-width:690px){
+ .waterDetails{display:grid;grid-template-columns:1fr 1fr}
+ .waterImpact{grid-column:2;grid-row:1/3;display:flex;flex-direction:column;justify-content:center}
+}
+
+/* Connectivity and service readiness are separate signals. */
+.machineStatus{display:flex;align-items:flex-start;gap:4px 10px;flex-wrap:wrap;margin-top:7px;line-height:1.45}
+.machineStatus .status,.previewTop .status{color:#1765a8;font-weight:600}
+.machineStatus .status:before,.previewTop .status:before{background:#3187dc;flex:none}
+.machineStatus .offline,.previewTop .offline{color:#59677b}
+.machineStatus .offline:before,.previewTop .offline:before{background:#8291a8}
+.machineService{display:inline-flex;align-items:flex-start;gap:5px;font-weight:600;font-size:.81rem;line-height:1.45;overflow-wrap:anywhere;max-width:100%}
+.machineService svg{margin-top:2px}
+.machineService.ready{color:#007457}
+.machineService.blocked{color:#9b470c}
+.machineService.unknown{color:#55657b}
+.machineReason{display:block;font-weight:450;color:#774519}
+.machineRow .distance{white-space:nowrap;color:#456182;font-weight:500}
+.machineRow .grow small{line-height:1.45}
+.machinePreview .machineService{border-top:1px solid #52668020;padding-top:8px;width:100%;margin-top:4px}
+.machinePreview .previewTop .status{flex:none}
+.vmMenuStatus{padding:6px 0}
+.vmMenuStatus .machineStatus{margin-top:0}
+.vmIdentity .machineStatus{gap:4px 9px}
+@media(max-width:375px){
+ .machineRow .between{gap:5px;flex-wrap:wrap}
+ .machineRow .machineStatus{gap:3px 8px}
+ .machinePreview .previewTop .status{flex:0 1 auto}
+}

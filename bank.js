@@ -105,10 +105,11 @@ const bankSigned=n=>(n<0?'−':'+')+bankAmount(Math.abs(n));
 let bankHidden=false,bankReview=null;
 function bankMask(value){return bankHidden?'•••••• ៛':bankAmount(value)}
 function bankLine(row){
- const title=row.kind==='machine'?stations[publicMachines[row.detail]][0]:bankLabels[row.kind];
+ const water=row.kind==='machine'&&waterMachines[row.detail]?.model;
+ const title=row.kind==='machine'?stationIdentity(row.detail).name:bankLabels[row.kind];
  const caption=row.kind==='machine'?tr(stations[publicMachines[row.detail]][7]):row.detail;
  const glyph={machine:'Store',credit:'QrCode',send:'Send',scan:'ScanLine',order:'ShoppingBag',fund:'CreditCard',unlink:'Wallet',opening:'Landmark'}[row.kind];
- return btn('awEntry:'+row.id,`${tile(glyph,row.delta>0?'#008565':'#2367cc',20)}<span class="grow"><b>${tr(title)}</b><small>${esc(caption)}</small><small>${usageDay(row.at)} · ${usageTime(row.at)}</small></span><strong class="${row.delta>0?'green':''}">${bankHidden?'••••':bankSigned(row.delta)}</strong>`,'row awTx');
+ return btn('awEntry:'+row.id,`${tile(water?.symbol||glyph,water?.color||(row.delta>0?'#008565':'#2367cc'),20)}<span class="grow"><b>${tr(title)}</b><small>${esc(caption)}</small><small>${usageDay(row.at)} · ${usageTime(row.at)}</small></span><strong class="${row.delta>0?'green':''}">${bankHidden?'••••':bankSigned(row.delta)}</strong>`,'row awTx');
 }
 function bankHistory(id='',full=false){
  const b=s.bank,list=b.log.filter(x=>x.card===id&&(!full||filter==='All'||(filter==='Money in'?x.delta>0:x.delta<0)));
@@ -333,7 +334,12 @@ function bankAction(a,id){
    return bankSheet('How to top up',detail('Card',cardName(id))+`<p>${t('Complete your card top-up outside SAAT with Asia Weiluy. SAAT only shows the updated card balance.')}</p>`+primary('close',t('Done')));
  case 'awTap':
    if(!c?.linked||c.disabled)return toast('Card disabled. Enable it first.');
-   return bankSheet('SAAT NFC reader',`<p>${esc(cardLabel(c))} · ${money(c.balance)}</p>`+stationCodes.map((code,i)=>i===4?'':item('awReader:'+code,'SmartphoneNfc',t(stations[i][0]),t(stations[i][7]))).join(''));
+   return bankSheet('SAAT NFC reader',`<p>${esc(cardLabel(c))} · ${money(c.balance)}</p>`+stationCodes.map((code,i)=>{
+     if(i===4)return '';
+     const state=machineState(code),model=stationIdentity(code);
+     const body=tile(model.symbol||'SmartphoneNfc',model.color||'#226bea',21)+`<span class="grow"><b>${t(model.name)}</b><small>${t(stations[i][7])}</small>${machineStatus(state)}</span>`;
+     return state.available?btn('awReader:'+code,body+icon('ChevronRight',18),'row'):`<div class="row">${body}</div>`;
+   }).join(''));
  case 'awReader':return simulateUsage(id,arg);
  case 'awCredit':return bankSheet('Simulate incoming payment',detail('Asia Weiluy',b.account)+form('credit',field('amount','Amount',20000)));
  case 'awToggle':return bankPrompt({kind:c.disabled?'enable':'disable',card:id},c.disabled?'Enable card':'Disable card',

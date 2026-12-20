@@ -307,14 +307,14 @@ function mountScan(){
    }
    const title=q(result.reason||({store:'SAAT Market',card:'SAAT card',pair:'Add device'})[kind]||kind);
    const glyph={connect:'Link2',pay:'WalletCards',store:'Store',error:'CircleAlert',card:'CreditCard'};
-   const detail=kind==='machine'?tr(stations[result.index][0])+' · '+id:
+   const detail=kind==='machine'?tr(stationIdentity(id).name)+' · '+id+' · '+machineStatusText(machineState(id)):
      kind==='device'?result.name+' · '+id:kind==='pair'?tr(gear[result.type][0])+' · '+id:
      kind==='activate'?id+' · '+code()+' · '+tr(area()):kind==='connect'?ref+' · '+code():
      kind==='card'?'SAAT NFC •• '+id:kind==='pay'?'SAAT · '+result.provider+' · '+ref:result.detail||'';
    const amount=kind==='pay'?result.amount.toLocaleString(lang)+' '+result.currency:'';
    const label=q(kind==='pay'?'simulate':kind==='connect'?'confirm':'next');
    layer.innerHTML=`<div class="uq-sheet" role="dialog" aria-modal="true" aria-labelledby="uq-title">
-     <span>${icon(done?'Check':glyph[kind]||'MonitorSmartphone',30)}</span>
+     <span>${icon(done?'Check':(kind==='machine'&&waterMachines[id]?.model.symbol)||glyph[kind]||'MonitorSmartphone',30)}</span>
      <h2 id="uq-title">${title}</h2>${detail?'<p>'+esc(detail)+'</p>':''}${amount?'<b>'+amount+'</b>':''}
      ${kind!=='error'?'<small>'+q('demo')+'</small>':''}
      ${!done&&kind!=='error'?'<button class="primary" id="qrGo">'+label+'</button>':''}
@@ -421,4 +421,3 @@ function mountScan(){
  };
  start();
 }
-
