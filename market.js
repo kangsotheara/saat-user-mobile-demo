@@ -1,4 +1,6 @@
 'use strict';
+// U09–10 · Review the delivery address, goods, fees and currency before
+// confirmation. Save the order snapshot. Requote changed fees before payment.
 // Market prices are integer local amounts, or cents for USD. These fixtures
 // mirror the Business demo's depot distances and ten-unit delivery bands.
 const shopStages=['Awaiting payment','Pending confirmation','Confirmed','Shipping','Delivered'];
@@ -168,6 +170,7 @@ function shopSubmit(form,f){
 function shopToolbar(){
  return `<div class="shopNav">${btn('orders',icon('Package',18)+'Orders','link')}
  ${btn('addresses',icon('MapPinned',18)+'Address book','link')}
+ ${btn('report:market',icon('CircleAlert',17)+'Report issue','link')}
  ${country==='KH'?btn('shopCurrency',shopCurrency()+icon('ChevronDown',14),'shopCurrency'):''}</div>`;
 }
 function shopDeliveryBox(o,editing=false){
@@ -228,7 +231,7 @@ function shopDetails(o){
   controls=(o.proof?`<section class="box shopBox"><b>Proof of delivery</b><img class="shopProof" alt="Proof of delivery" src="${esc(o.proof)}"></section>`:'')+
    primary('shopAgain','Order again','RefreshCw')+(o.lines.some(l=>group(l.i)==='Devices')?btn('add',icon('Cpu')+'Register a device','secondary'):'');
  }
- return shopTracking(o)+controls+(o.reward?btn('refer',icon('UsersRound',18)+'Refer & earn','secondary'):'')+shopDeliveryBox(o)+shopBill(o)+btn('shopOrders','View orders','secondary');
+ return shopTracking(o)+controls+(o.reward?btn('refer',icon('UsersRound',18)+'Refer & earn','secondary'):'')+shopDeliveryBox(o)+shopBill(o)+btn('report:order',icon('CircleAlert',18)+'Report issue','reportLink link')+btn('shopOrders','View orders','secondary');
 }
 function shopView(){
  shopInit();
@@ -246,19 +249,29 @@ function shopView(){
   }
  }
 }
-async function shopProof(o,file){
- if(file.size>5*1024**2||!['image/jpeg','image/png','image/webp'].includes(file.type))return toast('Choose a JPG, PNG or WebP up to 5 MB.');
+async function compressedPhoto(file,maxSide){
+ if(!file.size||file.size>5*1024**2||!['image/jpeg','image/png','image/webp'].includes(file.type))throw Error('Invalid image');
  const url=URL.createObjectURL(file);
  try{
   const image=new Image();image.src=url;await image.decode();
-  if(page!=='order'||shopOrder()!==o||o.step!==3)return;
-  const ratio=Math.min(1,560/Math.max(image.width,image.height));
+  const ratio=Math.min(1,maxSide/Math.max(image.width,image.height));
   const canvas=document.createElement('canvas');
   canvas.width=Math.max(1,Math.round(image.width*ratio));canvas.height=Math.max(1,Math.round(image.height*ratio));
-  canvas.getContext('2d').drawImage(image,0,0,canvas.width,canvas.height);
-  o.proof=canvas.toDataURL('image/jpeg',.73);
+  const ctx=canvas.getContext('2d');
+  ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);
+  ctx.drawImage(image,0,0,canvas.width,canvas.height);
+  const photo=canvas.toDataURL('image/jpeg',.73);
+  if(!photo.startsWith('data:image/jpeg;base64,'))throw Error('Image conversion failed');
+  return photo;
+ }finally{URL.revokeObjectURL(url)}
+}
+async function shopProof(o,file){
+ try{
+  const photo=await compressedPhoto(file,560);
+  if(page!=='order'||shopOrder()!==o||o.step!==3)return;
+  o.proof=photo;
   shopAdvance(o,3);render();
- }catch{toast('Choose a JPG, PNG or WebP up to 5 MB.')}finally{URL.revokeObjectURL(url)}
+ }catch{toast('Choose a JPG, PNG or WebP up to 5 MB.')}
 }
 function shopAction(action,id){
  const a=s.addresses?.find(x=>x.id===id),o=shopOrder();

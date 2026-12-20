@@ -1,0 +1,28 @@
+.reportLink.link,.reportSuccess .link{width:100%;min-height:46px;margin-top:8px}
+.vmMenuStatus{flex-wrap:wrap}
+.vmMenuStatus .link,.shopNav button[data-do="report:market"]{min-height:44px}
+.reportTarget{padding:13px;gap:14px;border-radius:18px;background:#f1f6ff;text-align:left;margin:15px 0}
+.reportTarget .photo{mix-blend-mode:multiply;object-fit:contain}
+.reportTarget small{color:#526680}
+.reportTo{display:flex;align-items:center;gap:6px;margin-top:6px;color:#1155ba;font-size:.87rem;font-weight:600}
+#issueReport>label{display:block;margin:15px 0;font-size:.92rem;font-weight:600}
+#issueReport select{min-height:48px}
+#reportLength{white-space:nowrap;font-weight:400}
+#issueReport textarea{display:block;font:inherit;font-size:1rem;font-weight:400;line-height:1.45;color:inherit;width:100%;margin-top:7px;padding:12px 13px;resize:vertical;min-height:76px;border-radius:13px;border:1px solid #d8e1ef}
+#issueReport textarea::placeholder{color:var(--muted)}
+#reportAttachment,.reportUpload{display:flex;align-items:center;gap:10px}
+.reportUpload{position:relative;flex:1;min-width:0;padding:12px;color:#1155ba;background:#f8fbff;font-weight:600;font-size:.9rem;border-radius:15px;border:1px dashed #92b6e7}
+.reportUpload:focus-within{outline:3px solid #79bffa;outline-offset:2px}
+.reportUpload small{font-weight:400;color:#526680}
+.reportUpload img{height:54px;width:54px;object-fit:cover;border-radius:10px}
+.reportUpload input{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;opacity:0;cursor:pointer}
+.reportRemove{width:44px;height:44px;border-radius:50%;color:#b33139;background:#fff1f2}
+.reportDemo{margin-top:12px;text-align:center;color:#526680}
+.reportError{color:#ae233b;font-size:.9rem;margin-bottom:0}
+.reportError:empty{display:none}
+.reportSuccess{text-align:center}
+.reportTick{display:grid;place-items:center;margin:10px auto 15px;border-radius:50%;width:68px;height:68px;color:#00815d;background:#e1f8ee}
+.reportSuccess p{margin:8px auto 18px;max-width:32ch}
+.reportCopy p{white-space:pre-wrap;overflow-wrap:anywhere}
+.reportCopy>img{display:block;max-width:100%;max-height:36dvh;border-radius:13px;margin:12px auto}
+.reportCopy>small{overflow-wrap:anywhere;margin-top:10px}

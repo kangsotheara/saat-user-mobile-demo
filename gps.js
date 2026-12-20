@@ -1,4 +1,6 @@
 'use strict';
+// U05 · Keep the vehicle simulator isolated from paired trackers. Forward
+// no SAAT credentials or tracker records. View-only users cannot simulate movement.
 // This is a separate public simulator. Only the SAAT tab reads the device book.
 const vehicleDemo='https://vehicle-gps-map-7h3m.embedded-engineer.chatgpt.site/';
 const gpsText={

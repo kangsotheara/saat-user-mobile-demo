@@ -1,4 +1,6 @@
 'use strict';
+// U07–08 · Cambodia only. Never debit wallet funds at checkout. A simulated
+// reader tap debits one enabled card after limits pass. Unlink returns funds once.
 // Cambodia demo only. No bank credentials, network requests or live NFC commands.
 const sampleCards=['8302','4618','5724'];
 const bankPages=['wallet','cards','nfc','ledger','receive'];

@@ -1,4 +1,7 @@
 'use strict';
+// U11–12 · Use the eligible goods subtotal before delivery. A coupon preview
+// does not create a relationship. Bind disconnect confirmation to the reviewed
+// network and preserve historical commissions after removal.
 // The shared demo book stores opaque member keys, never phone numbers,
 // addresses or login details. Each country has an independent network.
 const refSamples={A:'demo',B:'demo2',C:'demo3',D:'012345678',E:'demo4',F:'demo5',G:'demo6'};

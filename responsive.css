@@ -1,0 +1,116 @@
+/* U02 · One route tree and one set of actions. Compact phones through tablets
+   keep Home / Nearby / Scan / Market / Profile at the bottom. Use CSS alone
+   when rotating, so a basket, map, focused input or SDG timer survives resizing. */
+#app > header .actions > button, #app > header .logo,
+#app > main :is(.track,.heading .link,.chips button,.nearAll,.shopNav button,.add),
+#app .pageTitle > button, #dialog > .between button {min-height:44px}
+#app > header .actions > .round, #app .pageTitle > .round {min-width:44px}
+#app > main :is(input,select,textarea):not([type=checkbox],[type=radio]),
+#dialog :is(input,select,textarea):not([type=checkbox],[type=radio]) {font-size:max(1rem,16px)}
+#app > main :is(.row,.box,.feed > *, .sdgNext > *) {min-width:0}
+#app > main :is(.row,.shopNav,.sdgNext,.shortcut) {overflow-wrap:anywhere}
+#app > nav button {overflow-wrap:anywhere}
+#app .shopNav {flex-wrap:wrap}
+#app .feed .hero {height:auto}
+#app .feed .address span {white-space:normal;overflow-wrap:anywhere}
+#app .feed .intro {min-width:0}
+@media(max-width:365px) {
+ #app > header .top {gap:2px;padding-inline:max(8px,var(--side))}
+ #app > header .brand, #app > header .actions {gap:3px}
+ #app > header .actions .place {padding-inline:5px}
+ #app > nav {gap:0}
+ #app > nav button {padding-inline:1px}
+ #app .sdgHourly .between {flex-wrap:wrap;gap:5px}
+}
+@media(min-width:640px) {
+ /* U01, U04, U07–13 · keep linear account, consent and checkout flows readable. */
+ #app:has(>nav) > main:not(:is([data-view=home],[data-view=nearby],[data-view=market],[data-view=vmMenu],[data-view=sdg],[data-view=apps],[data-view=profile])) {
+  width:100%;max-width:800px;margin-inline:auto;padding-inline:var(--gutter)
+ }
+ #dialog {margin:auto;border-radius:22px;max-height:90dvh;padding:22px 26px}
+ #dialog:before {display:none}
+ #app > nav {gap:4px}
+}
+@media(min-width:760px) {
+ #app .feed,main[data-view=profile] {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:22px;align-content:start;align-items:start}
+ .feed > *,main[data-view=profile] > * {grid-column:1/-1}
+ .feed > :is(.homeLead,.apps,.homeDevices,.homeMarket),main[data-view=profile] > .box {grid-column:auto}
+ .feed > .apps {margin:0;align-self:center}
+ .feed .apps .grid {grid-template-columns:repeat(4,minmax(0,1fr));row-gap:16px}
+ .feed .apps .heading {margin-top:0}
+ .feed .apps .shortcut .tile {width:48px;height:48px}
+ .feed .hero {min-height:218px;padding:20px}
+ .feed .hero:before {background-size:65% auto}
+ .feed .intro h1 {font-size:clamp(1.55rem,2.55vw,2rem)}
+ .feed .intro {max-width:60%}
+ .feed .nearbyStrip {margin-inline:0;padding-inline:0;scroll-padding:0}
+ .feed .products {grid-template-columns:repeat(2,minmax(0,1fr))}
+ .feed .machinePreview {flex-basis:calc((100% - 24px)/3)}
+ /* U06 · the map and list use the very same filtered sequence of station IDs.
+    Empty results take both columns. Keep map controls available during scrolling. */
+ main[data-view=nearby] #results:has(.nearMap) {display:grid;grid-template-columns:minmax(0,1.12fr) minmax(315px,1fr);gap:18px;align-items:start}
+ main[data-view=nearby] .nearMap {position:sticky;top:0;height:clamp(340px,62dvh,650px)}
+ main[data-view=nearby] #results>.box {margin:0}
+ main[data-view=nearby] .machineRow {padding-inline:10px;gap:8px}
+ /* U14 · both totals must stay visible together, above every collection tab. */
+ .sdgBalances {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+ .sdgBalances .sdgHourly {display:flex;flex-direction:column;justify-content:center;margin:0}
+ .sdgBalances .sdgHero {padding:18px 5%}
+ .sdgBalances .sdgOrbit {margin:0}
+ .sdgBalances .sdgTotal {font-size:2rem}
+ .sdgBalances .sdgSplit b {display:block;margin:0}
+}
+@media(min-width:960px) and (min-height:581px) {
+ /* Desktop keeps one nav landmark. The cart owns a separate row and never
+    overlays the last result. Scan, GPS and authentication own their viewport. */
+ #app:has(>nav) {
+  --rail:clamp(168px,16vw,220px);
+  --edge:max(20px,calc((100vw - 1440px)/2));
+  display:grid;grid-template-columns:calc(var(--edge) + var(--rail)) minmax(0,1fr);
+  grid-template-rows:auto minmax(0,1fr) auto;
+ }
+ #app:has(>nav) > header {grid-column:1/-1;border-bottom:1px solid var(--line)}
+ #app:has(>nav) > header .top {padding:13px calc(var(--edge) + 14px)}
+ #app:has(>nav) > main {
+  --inset:clamp(20px,2.2vw,38px);grid-area:2/2;min-width:0;
+  padding-block:22px 48px;padding-right:calc(var(--edge) + 14px);scrollbar-width:thin
+ }
+ #app > nav {
+  grid-area:2/1/4/2;flex-direction:column;justify-content:flex-start;align-items:stretch;
+  padding:24px 14px 14px var(--edge);border:0;border-right:1px solid var(--line);
+  box-shadow:none;overflow-y:auto;background:#f7faff;gap:6px
+ }
+ #app > nav button {
+  flex:0 0 auto;flex-direction:row;justify-content:flex-start;padding:12px 15px;
+  min-height:52px;font-size:.94rem;gap:12px;text-align:left;border-radius:14px
+ }
+ #app > nav button.current {color:#0c54c6;background:#deecff}
+ #app > nav button:hover {background:#e9f1ff}
+ #app > nav .scan span {margin:0;width:auto;height:auto;box-shadow:none;border:0;background:none;color:inherit}
+ #app > nav .scan svg {width:23px;height:23px}
+ #app > .vmBar {grid-area:3/2;padding:12px 22px}
+ #app > .vmBar button {max-width:736px;margin-inline:auto}
+ .feed .apps {padding:18px 16px;border:1px solid var(--line);border-radius:20px}
+ .feed .apps .shortcut {font-size:.87rem}
+ .feed .apps .shortcut .tile {width:50px;height:50px}
+ .feed .nearbyStrip {scrollbar-width:thin;padding-bottom:10px}
+ #app .sdgTabs button {font-size:1rem}
+ #app .sdgHourly {padding-inline:6%}
+ #app .sdgAccrued {margin-block:9px 16px}
+}
+@media(min-width:1160px) {
+ .feed .machinePreview,:root:not(:lang(en)) .feed .machinePreview {flex-basis:calc((100% - 36px)/4)}
+ .feed .hero {min-height:248px}
+ .sdgBalances .sdgTotal {font-size:2.6rem}
+}
+@media(prefers-reduced-motion:reduce) {
+ #app *, #dialog * {animation:none!important;transition:none!important;scroll-behavior:auto!important}
+}
+/* Bound the native select overlay to its visible chip, including long labels. */
+#app > .access-top .place {min-height:44px;min-width:44px}
+#app > .access-top select {min-width:0;max-width:100%;width:100%;padding:0}
+#app .pageTitle .round sup {right:0;top:-3px}
+@media(max-width:365px){
+ #app > header .actions .langSwitch {min-width:40px}
+ #app > header .actions .marketSwitch {gap:1px}
+}

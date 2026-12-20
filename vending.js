@@ -1,4 +1,6 @@
 'use strict';
+// U06 · Use one machine basket per session, separate from Market. Recheck
+// stock, machine and price before one charge. Write the allocated slots once.
 // The Business example has six assigned slots. Preview fuller machines with ?slots=24 or 60.
 // Empty channels have no menu entry. Product prices use the same scale as Nearby.
 const vendingMachine={
@@ -314,6 +316,7 @@ function vendingReview(){
    ${lines.map(line=>vendingLineView(line)).join('')}
    <div class="between vmBill"><span>${tr('Total')}</span><strong>${money(total)}</strong></div>
    ${machinePaymentOptions()||usageDetail('Payment',tr(shopNetwork()))}
+   <div class="sdgPreview">${sdgPreview(id,quote.qty)}</div>
    <div class="vmMethod"></div>
    <button class="primary" type="submit"></button>
    ${btn('close',tr('Cancel payment'),'secondary')}
@@ -344,7 +347,7 @@ function vendingPay(form){
  }
  const source=form.elements.paySource?.value;
  if(source&&country!=='KH')return fail(tr('Unavailable'));
- const receipt=usageRecord(id,qty,s.area,Date.now(),s.usage.length,m.pay);
+ const receipt=usageRecord(id,qty,s.area,Date.now(),sdgSequence(),m.pay);
  receipt.vending={lines};
  receipt.rate=lines.length===1?lines[0].rate:null;
  receipt.sum=quote.total;
@@ -400,14 +403,14 @@ function vendingView(i){
     <div class="vmOwner between"><span>${tr('Machine owner')}</span><b>${esc(owner[country])}</b></div>
     <div class="vmCooling">${icon('Snowflake',23)}<div class="vmReading" data-state="${reading.state}">${coolingDisplay(reading)}</div></div>
    </div>
+   <div class="vmLinks">${btn('usage:'+id,icon('History',19)+tr('Machine usage'),'link')}
+   ${btn('report:'+id,icon('CircleAlert',19)+tr('Report issue'),'link')}</div>
    ${expanded?`<div class="between vmCount"><b>${tr('Products')} · ${rows.length}</b>${online?`<span class="vmStock">${tr('In stock')} · ${available.length}</span>`:''}</div>
     ${btn('vmMenu',icon('LayoutGrid',20)+tr('View full menu')+icon('ChevronRight',18),'primary vmOpen')}
     ${picks.length?`<h2 class="vmHeading">${tr('Popular picks')}</h2><div class="vmGrid vmPreview">${picks.map(vendingCard).join('')}</div>`:''}`:
    `<div class="vmHeading between"><h2>${tr('Menu')}</h2></div>
    ${online?`<div class="vmFilters" role="group" aria-label="${tr('Availability')}">${controls}</div>`:''}
    <div class="vmGrid" aria-live="polite">${vendingGrid(online?filter:'All')}</div>`}
-   <div class="vmLinks">${btn('usage:'+id,icon('History',19)+tr('Machine usage'),'link')}
-   ${btn('vmReport',icon('CircleHelp',19)+tr('Report issue'),'link')}</div>
  </section>`;
 }
 function vendingMenuResults(){
@@ -431,7 +434,7 @@ function vendingMenu(){
     ${categories.map(c=>`<button data-do="vmCategory:${c}" aria-pressed="${(filter.category||'All')===c}">${tr(c)}</button>`).join('')}
    </div>
   </div>
-  <div class="vmMenuStatus">${machineStatus(machineState(vendingMachine.id))}</div>
+  <div class="vmMenuStatus between">${machineStatus(machineState(vendingMachine.id))}${btn('report:'+vendingMachine.id,icon('CircleAlert',17)+tr('Report issue'),'link')}</div>
   <div id="vmResults" aria-live="polite">${vendingMenuResults()}</div>
  </section>`;
 }
@@ -445,12 +448,6 @@ function vendingRefreshMenu(category){
  if(active)$('#vmStock')?.focus({preventScroll:true});
  $('main').scrollTop=0;
 }
-const vendingIssues=['Item not dispensed','Payment issue','Machine damaged','Cooling issue'];
-function vendingReport(){
- sheet('Report issue',`<div data-raw><p>${vendingMachine.id} · ${tr(area())}</p>
-  ${vendingIssues.map((name,i)=>btn('vmIssue:'+i,tr(name)+icon('ChevronRight',17),'row between')).join('')}
-  <small>${tr('Demo only. Reports stay on this device.')}</small></div>`);
-}
 function vendingAction(a,id){
  switch(a){
  case 'vmItem':return vendingDetail(id);
@@ -462,10 +459,5 @@ function vendingAction(a,id){
  case 'vmMore':case 'vmLess':case 'vmRemove':return vendingChange(a,id);
  case 'vmClearCart':vendingClearCart();save();return render();
  case 'vmCheckout':return vendingReview();
- case 'vmReport':return vendingReport();
- case 'vmIssue':
-   if(!vendingIssues[id])return;
-   record('Report issue',vendingMachine.id+' · '+vendingIssues[id]);
-   return toast('Report saved in activity.');
  }
 }

@@ -1,4 +1,6 @@
 'use strict';
+// U03 · Camera and image import share one decoder. Review the recognized
+// intent before mutation and release the camera on navigation or cancellation.
 const qrCopy = {
  "scan": [
   "Scan QR",

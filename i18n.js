@@ -54,6 +54,53 @@ Estimated at 500 mL per bottle|គិតតាមចំណុះ ៥០០ ម�
 Machine total|សរុបនៅម៉ាស៊ីននេះ|Tổng tại máy này|ລວມຢູ່ເຄື່ອງນີ້
 Saved by you|អ្នកបានកាត់បន្ថយ|Bạn đã tiết kiệm|ທ່ານຫຼຸດການໃຊ້ໄດ້
 Unit price|តម្លៃឯកតា|Đơn giá|ລາຄາຕໍ່ໜ່ວຍ
+Token credit|ក្រេឌីតថូខឹន|Điểm token|ເຄຣດິດໂທເຄັນ
+Token credits|ក្រេឌីតថូខឹន|Điểm token|ເຄຣດິດໂທເຄັນ
+My collection|បណ្ដុំរបស់ខ្ញុំ|Bộ sưu tập|ຄັງສະສົມຂອງຂ້ອຍ
+Added to your collection|បានបញ្ចូលទៅបណ្ដុំរបស់អ្នក|Đã thêm vào bộ sưu tập|ເພີ່ມເຂົ້າຄັງສະສົມແລ້ວ
+Hourly reward balance|សមតុល្យរង្វាន់ប្រចាំម៉ោង|Số dư thưởng theo giờ|ຍອດລາງວັນລາຍຊົ່ວໂມງ
+100% per year|100% ក្នុងមួយឆ្នាំ|100% mỗi năm|100% ຕໍ່ປີ
+Next credit|រង្វាន់បន្ទាប់|Thưởng kỳ tới|ລາງວັນຄັ້ງຕໍ່ໄປ
+Time remaining|ពេលវេលានៅសល់|Thời gian còn lại|ເວລາທີ່ເຫຼືອ
+Every hour, you earn 1/8,760 of your lifetime earnings. Hourly rewards stay separate and earn no further rewards.|រាល់ម៉ោង អ្នកទទួលបាន 1/8,760 នៃក្រេឌីតសរុបដែលរកបាន។ រង្វាន់ប្រចាំម៉ោងត្រូវបានរក្សាទុកដាច់ដោយឡែក ហើយមិនបង្កើតរង្វាន់បន្ថែមទេ។|Mỗi giờ, bạn nhận được 1/8.760 tổng số SDG đã tích lũy. Thưởng theo giờ được giữ riêng và không tạo thêm thưởng.|ທຸກຊົ່ວໂມງ ທ່ານຈະໄດ້ຮັບ 1/8,760 ຂອງຍອດສະສົມທັງໝົດ. ລາງວັນລາຍຊົ່ວໂມງຈະຖືກເກັບແຍກ ແລະ ບໍ່ສ້າງລາງວັນເພີ່ມ.
+Lifetime earnings|ក្រេឌីតសរុបដែលរកបាន|Tổng tích lũy|ຍອດສະສົມທັງໝົດ
+Bonuses|ប្រាក់រង្វាន់ SDG|Thưởng thêm|ໂບນັດ
+Medals|មេដាយ|Huy chương|ຫຼຽນລາງວັນ
+How to earn|វិធីសន្សំ|Cách tích điểm|ວິທີສະສົມ
+Earn by quantity, even for small amounts.|សន្សំតាមបរិមាណ ទោះប្រើតិចក៏ដោយ។|Tích điểm theo lượng sử dụng, dù chỉ một ít.|ສະສົມຕາມປະລິມານທີ່ໃຊ້ ແມ່ນແຕ່ໃຊ້ໜ້ອຍ.
+You’ll earn|អ្នកនឹងទទួលបាន|Bạn sẽ nhận|ທ່ານຈະໄດ້ຮັບ
+Collected|ទទួលបានហើយ|Đã nhận|ເກັບໄດ້ແລ້ວ
+Medal ID|លេខសម្គាល់មេដាយ|Mã huy chương|ລະຫັດຫຼຽນ
+Early SAAT member|សមាជិក SAAT ជំនាន់ដំបូង|Thành viên SAAT đời đầu|ສະມາຊິກ SAAT ຮຸ່ນທຳອິດ
+Machine categories|ប្រភេទម៉ាស៊ីន|Loại máy|ປະເພດຕູ້
+Water refills|ការចាក់ទឹក|Lượng nước đã lấy|ການເຕີມນ້ຳ
+Genesis Member|សមាជិកដំបូង|Thành viên tiên phong|ສະມາຊິກບຸກເບີກ
+SAAT Explorer|អ្នករុករក SAAT|Nhà khám phá SAAT|ນັກສຳຫຼວດ SAAT
+Green Mobility|ការធ្វើដំណើរបៃតង|Di chuyển xanh|ການເດີນທາງສີຂຽວ
+Water Champion|ជើងឯកទឹក|Nhà vô địch nước|ແຊ້ມນ້ຳ
+Detergent refill|ការបំពេញសាប៊ូបោកខោអាវ|Nạp nước giặt|ເຕີມນ້ຳຢາຊັກຜ້າ
+Coming later|នាពេលខាងមុខ|Sắp ra mắt|ຈະມາໃນພາຍຫຼັງ
+First machine use|ការប្រើម៉ាស៊ីនលើកដំបូង|Lần đầu dùng máy|ໃຊ້ຕູ້ຄັ້ງທຳອິດ
+New machine category|ប្រភេទម៉ាស៊ីនថ្មី|Loại máy mới|ປະເພດຕູ້ໃໝ່
+7 active days|ប្រើម៉ាស៊ីន ៧ ថ្ងៃផ្សេងគ្នា|Dùng máy 7 ngày khác nhau|ໃຊ້ຕູ້ 7 ມື້ຕ່າງກັນ
+Once per account|ម្តងក្នុងមួយគណនី|Một lần mỗi tài khoản|ຄັ້ງດຽວຕໍ່ບັນຊີ
+Once per category|ម្តងក្នុងមួយប្រភេទ|Một lần mỗi loại|ຄັ້ງດຽວຕໍ່ປະເພດ
+First referral purchase|ការទិញដំបូងរបស់មិត្តភក្តិ|Đơn đầu của bạn bè|ການຊື້ຄັ້ງທຳອິດຂອງໝູ່
+First paid Market order per direct referral|ការបញ្ជាទិញដែលបានបង់ប្រាក់ដំបូងក្នុងផ្សារ សម្រាប់អ្នកដែលអ្នកបានណែនាំផ្ទាល់ម្នាក់ៗ|Đơn đã thanh toán đầu tiên trên Chợ của mỗi người bạn giới thiệu trực tiếp|ຄຳສັ່ງຊື້ທຳອິດທີ່ຈ່າຍແລ້ວໃນຕະຫຼາດຂອງໝູ່ທີ່ແນະນຳໂດຍກົງແຕ່ລະຄົນ
+Verified machine report|របាយការណ៍ម៉ាស៊ីនដែលបានផ្ទៀងផ្ទាត់|Báo lỗi máy đã xác minh|ລາຍງານຕູ້ທີ່ຢືນຢັນແລ້ວ
+One verified report per machine per day.|របាយការណ៍ដែលបានផ្ទៀងផ្ទាត់មួយក្នុងមួយម៉ាស៊ីនក្នុងមួយថ្ងៃ។|Một báo cáo đã xác minh cho mỗi máy mỗi ngày.|ໜຶ່ງລາຍງານທີ່ຢືນຢັນຕໍ່ຕູ້ຕໍ່ມື້.
+Simulate operator verification|សាកល្បងការផ្ទៀងផ្ទាត់ដោយប្រតិបត្តិករ|Mô phỏng xác minh của đơn vị vận hành|ຈຳລອງການຢືນຢັນໂດຍຜູ້ດູແລ
+Campaigns and special editions are coming later.|យុទ្ធនាការ និងមេដាយពិសេសនឹងមាននៅពេលក្រោយ។|Chiến dịch và huy chương đặc biệt sẽ ra mắt sau.|ກິດຈະກຳ ແລະ ຫຼຽນລຸ້ນພິເສດຈະມາໃນພາຍຫຼັງ.
+Previous credit|ក្រេឌីតពីមុន|Điểm trước đây|ເຄຣດິດເກົ່າ
+Includes bonus|រួមបញ្ចូលរង្វាន់|Gồm thưởng|ລວມໂບນັດ
+A future surprise|កាដូភ្ញាក់ផ្អើលនាពេលខាងមុខ|Bất ngờ sắp tới|ສິ່ງແປກໃຈໃນອະນາຄົດ
+Keep collecting. We’ll reveal more later.|បន្តសន្សំ។ យើងនឹងបង្ហាញព័ត៌មានបន្ថែមនៅពេលក្រោយ។|Hãy tiếp tục tích lũy. Chúng tôi sẽ bật mí sau.|ສະສົມຕໍ່ໄປ. ເຮົາຈະເປີດເຜີຍເພີ່ມໃນພາຍຫຼັງ.
+Show more|បង្ហាញបន្ថែម|Xem thêm|ເບິ່ງເພີ່ມ
+Your first token starts here|ចាប់ផ្ដើមសន្សំថូខឹនដំបូងនៅទីនេះ|Bắt đầu với token đầu tiên|ເລີ່ມສະສົມໂທເຄັນທຳອິດ
+Use a SAAT machine to start your collection.|ប្រើម៉ាស៊ីន SAAT ដើម្បីចាប់ផ្ដើមសន្សំ។|Sử dụng máy SAAT để bắt đầu sưu tập.|ໃຊ້ຕູ້ SAAT ເພື່ອເລີ່ມສະສົມ.
+Demo tokens stay in this browser. No blockchain transactions or cash value.|ថូខឹនសាកល្បងរក្សាទុកក្នុងកម្មវិធីរុករកនេះ។ គ្មានប្រតិបត្តិការលើប្លុកឆេន ឬតម្លៃជាសាច់ប្រាក់ទេ។|Token thử nghiệm chỉ lưu trong trình duyệt này, không giao dịch trên blockchain và không có giá trị tiền mặt.|ໂທເຄັນທົດລອງຖືກເກັບໃນບຣາວເຊີນີ້ເທົ່ານັ້ນ. ບໍ່ມີທຸລະກຳບລັອກເຊນ ຫຼື ມູນຄ່າເງິນສົດ.
+Token ID|លេខសម្គាល់ថូខឹន|Mã token|ລະຫັດໂທເຄັນ
+View receipt|មើលបង្កាន់ដៃ|Xem biên nhận|ເບິ່ງໃບຮັບເງິນ
 Receipt ID|លេខបង្កាន់ដៃ|Mã biên nhận|ເລກໃບຮັບເງິນ
 Use machine|ប្រើម៉ាស៊ីន|Sử dụng máy|ໃຊ້ເຄື່ອງ
 Simulate use|សាកល្បងប្រើ|Mô phỏng sử dụng|ຈຳລອງການໃຊ້ງານ
@@ -226,7 +273,60 @@ Payment issue|បញ្ហាទូទាត់|Lỗi thanh toán|ບັນຫ�
 Machine damaged|ម៉ាស៊ីនខូច|Máy bị hỏng|ຕູ້ເສຍ
 Cooling issue|បញ្ហាប្រព័ន្ធត្រជាក់|Lỗi làm lạnh|ລະບົບທຳຄວາມເຢັນມີບັນຫາ
 Demo only. Reports stay on this device.|សាកល្បងប៉ុណ្ណោះ។ របាយការណ៍រក្សាទុកលើឧបករណ៍នេះ។|Bản demo. Báo cáo chỉ lưu trên thiết bị này.|ສາທິດເທົ່ານັ້ນ. ບັນທຶກລາຍງານໄວ້ໃນອຸປະກອນນີ້.
-Report saved in activity.|បានរក្សាទុករបាយការណ៍ក្នុងសកម្មភាព។|Đã lưu báo cáo trong hoạt động.|ບັນທຶກລາຍງານໃນກິດຈະກຳແລ້ວ.
+No water or slow flow|ទឹកមិនចេញ ឬហូរយឺត|Không có nước hoặc nước chảy yếu|ນ້ຳບໍ່ອອກ ຫຼື ໄຫຼຊ້າ
+Wrong water volume|បរិមាណទឹកមិនត្រឹមត្រូវ|Lượng nước không đúng|ປະລິມານນ້ຳບໍ່ຖືກຕ້ອງ
+Water taste or smell|រសជាតិ ឬក្លិនទឹក|Mùi hoặc vị của nước|ລົດຊາດ ຫຼື ກິ່ນຂອງນ້ຳ
+Leaking machine|ម៉ាស៊ីនលេចទឹក|Máy bị rò nước|ເຄື່ອງມີນ້ຳຮົ່ວ
+Filter needs attention|ត្រូវពិនិត្យតម្រងទឹក|Cần kiểm tra bộ lọc|ຕ້ອງກວດໄສ້ກອງ
+No drink dispensed|ភេសជ្ជៈមិនចេញ|Máy không ra đồ uống|ເຄື່ອງດື່ມບໍ່ອອກ
+Drink quality or temperature|គុណភាព ឬសីតុណ្ហភាពភេសជ្ជៈ|Chất lượng hoặc nhiệt độ đồ uống|ຄຸນນະພາບ ຫຼື ອຸນຫະພູມເຄື່ອງດື່ມ
+Missing cup|គ្មានកែវ|Thiếu cốc|ບໍ່ມີຈອກ
+Out of ingredients|អស់គ្រឿងផ្សំ|Hết nguyên liệu|ສ່ວນປະສົມໝົດ
+No ice dispensed|ទឹកកកមិនចេញ|Máy không ra đá|ນ້ຳກ້ອນບໍ່ອອກ
+Wrong amount of ice|បរិមាណទឹកកកមិនត្រឹមត្រូវ|Lượng đá không đúng|ປະລິມານນ້ຳກ້ອນບໍ່ຖືກຕ້ອງ
+Ice quality|គុណភាពទឹកកក|Chất lượng đá|ຄຸນນະພາບນ້ຳກ້ອນ
+Cycle did not start|ម៉ាស៊ីនមិនចាប់ផ្ដើម|Máy không bắt đầu chu trình|ເຄື່ອງບໍ່ເລີ່ມເຮັດວຽກ
+Cycle stopped early|ម៉ាស៊ីនឈប់មុនពេលកំណត់|Máy dừng giữa chừng|ເຄື່ອງຢຸດກ່ອນເວລາ
+Door will not open|ទ្វារបើកមិនរួច|Không mở được cửa|ເປີດປະຕູບໍ່ໄດ້
+Clothes still wet|ខោអាវនៅសើម|Quần áo vẫn ướt|ເສື້ອຜ້າຍັງປຽກ
+Charging will not start|សាកថ្មមិនចូល|Không bắt đầu sạc được|ເລີ່ມສາກໄຟບໍ່ໄດ້
+Charging interrupted|ការសាកថ្មបានផ្អាក|Sạc bị gián đoạn|ການສາກໄຟຂາດຕອນ
+Cable or connector damaged|ខ្សែ ឬក្បាលសាកខូច|Cáp hoặc đầu sạc bị hỏng|ສາຍ ຫຼື ຫົວສາກເສຍ
+Charging space blocked|កន្លែងសាកថ្មត្រូវបានរាំងស្ទះ|Vị trí sạc bị chặn|ບ່ອນສາກໄຟຖືກກີດຂວາງ
+Wrong item dispensed|ទំនិញចេញខុស|Máy trả sai sản phẩm|ໄດ້ສິນຄ້າຜິດ
+Damaged or expired item|ទំនិញខូច ឬផុតកំណត់|Sản phẩm hỏng hoặc hết hạn|ສິນຄ້າເສຍ ຫຼື ໝົດອາຍຸ
+Incorrect price or stock|តម្លៃ ឬស្តុកមិនត្រឹមត្រូវ|Sai giá hoặc tồn kho|ລາຄາ ຫຼື ຈຳນວນສິນຄ້າບໍ່ຖືກຕ້ອງ
+Product information|ព័ត៌មានផលិតផល|Thông tin sản phẩm|ຂໍ້ມູນສິນຄ້າ
+Product quality|គុណភាពផលិតផល|Chất lượng sản phẩm|ຄຸນນະພາບສິນຄ້າ
+Customer service|សេវាអតិថិជន|Dịch vụ khách hàng|ການບໍລິການລູກຄ້າ
+Delivery issue|បញ្ហាដឹកជញ្ជូន|Vấn đề giao hàng|ບັນຫາການຈັດສົ່ງ
+Wrong or missing items|ទំនិញខុស ឬខ្វះ|Sai hoặc thiếu sản phẩm|ສິນຄ້າຜິດ ຫຼື ບໍ່ຄົບ
+Refund request|ស្នើសុំប្រាក់វិញ|Yêu cầu hoàn tiền|ຂໍເງິນຄືນ
+Machine unresponsive|ម៉ាស៊ីនមិនឆ្លើយតប|Máy không phản hồi|ເຄື່ອງບໍ່ຕອບສະໜອງ
+Wrong location|ទីតាំងមិនត្រឹមត្រូវ|Vị trí không đúng|ສະຖານທີ່ບໍ່ຖືກຕ້ອງ
+Needs cleaning|ត្រូវការសម្អាត|Cần vệ sinh|ຕ້ອງທຳຄວາມສະອາດ
+Other|ផ្សេងៗ|Khác|ອື່ນໆ
+Machine operator|អ្នកគ្រប់គ្រងម៉ាស៊ីន|Đơn vị vận hành máy|ຜູ້ດູແລເຄື່ອງ
+Market operator|អ្នកគ្រប់គ្រងផ្សារ|Đơn vị vận hành chợ|ຜູ້ດູແລຕະຫຼາດ
+Topic|ប្រធានបទ|Chủ đề|ຫົວຂໍ້
+Choose a topic|ជ្រើសរើសប្រធានបទ|Chọn chủ đề|ເລືອກຫົວຂໍ້
+Message (optional)|សារ (មិនបាច់បំពេញក៏បាន)|Tin nhắn (không bắt buộc)|ຂໍ້ຄວາມ (ບໍ່ບັງຄັບ)
+Message|សារ|Tin nhắn|ຂໍ້ຄວາມ
+What happened?|តើមានអ្វីកើតឡើង?|Đã xảy ra chuyện gì?|ເກີດຫຍັງຂຶ້ນ?
+Send report|ផ្ញើរបាយការណ៍|Gửi báo cáo|ສົ່ງລາຍງານ
+Add one photo (optional)|បន្ថែមរូបមួយ (ស្រេចចិត្ត)|Thêm một ảnh (không bắt buộc)|ເພີ່ມໜຶ່ງຮູບ (ບໍ່ບັງຄັບ)
+Attached photo|រូបភាពភ្ជាប់|Ảnh đính kèm|ຮູບທີ່ແນບ
+Preparing photo…|កំពុងរៀបចំរូបភាព…|Đang xử lý ảnh…|ກຳລັງກຽມຮູບ…
+Describe the issue in 1–500 characters.|សូមពណ៌នាបញ្ហាពី ១ ដល់ ៥០០ តួអក្សរ។|Mô tả sự cố trong 1–500 ký tự.|ກະລຸນາອະທິບາຍບັນຫາ 1–500 ຕົວອັກສອນ.
+Reopen the report and try again.|សូមបើករបាយការណ៍ឡើងវិញ ហើយព្យាយាមម្ដងទៀត។|Mở lại báo cáo và thử lại.|ເປີດລາຍງານໃໝ່ແລ້ວລອງອີກຄັ້ງ.
+Report not saved. Free up space or remove the photo and try again.|មិនអាចរក្សាទុករបាយការណ៍បានទេ។ សូមបង្កើនទំហំទំនេរ ឬដករូបចេញ ហើយព្យាយាមម្ដងទៀត។|Chưa lưu được báo cáo. Hãy giải phóng dung lượng hoặc xóa ảnh rồi thử lại.|ບັນທຶກລາຍງານບໍ່ໄດ້. ເພີ່ມພື້ນທີ່ວ່າງ ຫຼື ລຶບຮູບແລ້ວລອງອີກຄັ້ງ.
+Open in SAAT Business|បើកក្នុង SAAT Business|Mở trong SAAT Business|ເປີດໃນ SAAT Business
+Allow pop-ups to open the Business demo.|អនុញ្ញាតបង្អួចលេចឡើង ដើម្បីបើកកម្មវិធីសាកល្បង។|Cho phép cửa sổ bật lên để mở bản demo.|ອະນຸຍາດໜ້າຕ່າງປັອບອັບເພື່ອເປີດສາທິດ.
+Could not copy the report to Business. Try again.|មិនអាចចម្លងរបាយការណ៍បានទេ។ សូមព្យាយាមម្ដងទៀត។|Không thể sao chép phản ánh. Vui lòng thử lại.|ສຳເນົາລາຍງານບໍ່ໄດ້. ລອງໃໝ່.
+Report sent|បានផ្ញើរបាយការណ៍|Đã gửi báo cáo|ສົ່ງລາຍງານແລ້ວ
+Thank you!|សូមអរគុណ!|Cảm ơn bạn!|ຂອບໃຈ!
+Your report was sent to the operator’s demo inbox.|បានផ្ញើរបាយការណ៍របស់អ្នកទៅប្រអប់សារសាកល្បងរបស់អ្នកគ្រប់គ្រងហើយ។|Báo cáo đã được gửi đến hộp thư thử nghiệm của đơn vị vận hành.|ສົ່ງລາຍງານຂອງທ່ານໄປທີ່ກ່ອງຂໍ້ຄວາມສາທິດຂອງຜູ້ດູແລແລ້ວ.
+View report|មើលរបាយការណ៍|Xem báo cáo|ເບິ່ງລາຍງານ
 Bottled water|ទឹកដប|Nước đóng chai|ນ້ຳດື່ມບັນຈຸຂວດ
 Still water|ទឹកសុទ្ធគ្មានហ្គាស|Nước không ga|ນ້ຳດື່ມບໍ່ອັດລົມ
 Cola|កូឡា|Cola|ໂຄລາ

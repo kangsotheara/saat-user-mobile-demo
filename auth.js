@@ -1,4 +1,6 @@
 'use strict';
+// U01 · Preserve consent and market boundaries. Registration and recovery
+// codes are purpose-bound. A resend invalidates the previous six-digit code.
 // SAAT Business 3.13 demo authentication adapted for the customer app.
 const access = (() => {
 

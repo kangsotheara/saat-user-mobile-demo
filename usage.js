@@ -1,4 +1,6 @@
 'use strict';
+// U06 · Recheck machine connectivity and service availability at checkout.
+// An offline machine keeps its history. Only completed sessions earn a receipt.
 // Match nearby locations to the same labels used by the QR scanner.
 const stationCodes=['SW-TK001','CF-BK005','SI-CM002','WS-PH004','VM-AE008','EV-AE003','SW-CM007'];
 // Use the scanned machine's identity even when two IDs share a Nearby position.
@@ -121,6 +123,7 @@ function usageRecord(id,qty,zone,at,seq,payment){
 }
 function initUsage(){
  if(Array.isArray(s.usage))return;
+ sdgRestore();
  const now=Date.now();
  // Only the trial account starts with examples. Keep their dates stable across visits.
  s.usage=phone==='demo'?[
@@ -182,6 +185,7 @@ function usageReceipt(ref,justPaid=false){
   <div class="row">${lines.length?'':stationPhoto(r.id)}<div class="grow"><h2>${esc(tr(stationIdentity(r.id).name))}</h2>
    <small>${tr(place)} · ${tr(m.areas[r.zone])}, ${tr(m.city)}</small></div></div>
   <div class="between"><h2>${money(r.sum)}</h2><span class="status">${tr('Completed')}</span></div>
+  ${sdgAward(r)}
   ${usageDetail('Date and time',usageDay(r.at)+' · '+usageTime(r.at))}
   ${usageDetail('Machine ID',r.id)}
   ${usageDetail('Quantity',usageCount(r.qty,r.unit))}
@@ -191,7 +195,8 @@ function usageReceipt(ref,justPaid=false){
   ${usageDetail('Receipt ID',r.ref)}
   <p class="note">${tr('Demo history · No real payments.')}</p></div>
   ${justPaid&&r.vending?primary('close','Back to menu','ShoppingBag'):primary('station:'+r.id,'View machine details','MapPin')}
-  ${page==='usage'?btn('close','Close','secondary'):btn('usage','Machine usage','secondary')}`);
+  ${page==='usage'?btn('close','Close','secondary'):btn('usage','Machine usage','secondary')}
+  ${btn('report:'+r.ref,icon('CircleAlert',18)+tr('Report issue'),'link reportLink')}`);
 }
 function simulateUsage(id,card=''){
  const i=publicMachines[id];
@@ -206,9 +211,13 @@ function simulateUsage(id,card=''){
  ${card?`<input type="hidden" name="paySource" value="${card}"><p>${tr('SAAT NFC reader')} · ${cardName(card)}</p>`:machinePaymentOptions()}
  <div class="between"><span>${tr('Total')}${country==='KH'&&s.bank.linked?'':' · '+m.pay}</span><strong id="vendTotal">${money(rate*amounts[0])}</strong></div>
  <p class="note">${tr('Demo history · No real payments.')}</p>
+ <div class="sdgPreview" aria-live="polite">${sdgPreview(id,amounts[0])}</div>
  <button class="primary">${tr('Simulate use')}</button></form>`);
  const input=dlg.querySelector('[name=units]');
- input.onchange=()=>{$('#vendTotal').textContent=money(rate*Number(input.value))};
+ input.onchange=()=>{
+   $('#vendTotal').textContent=money(rate*Number(input.value));
+   dlg.querySelector('.sdgPreview').innerHTML=sdgPreview(id,Number(input.value));
+ };
 }
 function completeUsage(form,qty){
  const id=form.dataset.machine;
@@ -216,7 +225,7 @@ function completeUsage(form,qty){
     !Number.isInteger(qty)||qty<1||qty>20)return;
  const state=machineState(id);
  if(!state.available)return fail(machineStatusText(state));
- const r=usageRecord(id,qty,s.area,Date.now(),s.usage.length,m.pay);
+ const r=usageRecord(id,qty,s.area,Date.now(),sdgSequence(),m.pay);
  const error=chargeUsageCard(r,form.elements?.paySource?.value);
  if(error)return fail(tr(error));
  finishUsage(r);
@@ -229,7 +238,9 @@ function chargeUsageCard(r,source){
  }
 }
 function finishUsage(r){
+ if(s.usage.some(item=>item.ref===r.ref))return;
  s.usage.unshift(r);
+ sdgSave();
  if(waterMachines[r.id])machineBottles(r.id,bottlesSaved(r.qty));
  record('Machine usage',(r.vending?.lines?.length===1?r.vending.lines[0].name:stationIdentity(r.id).name)+' · '+money(r.sum));
  dlg.close();render();usageReceipt(r.ref,true);

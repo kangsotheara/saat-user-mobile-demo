@@ -1,4 +1,6 @@
 'use strict';
+// U13 · Snapshot the selected bank details and reserve only the chosen
+// referral currency on submission. Pending requests must not reduce card funds.
 // Local simulation only. A pending request reserves earned referral funds.
 // No bank, card, wallet or transfer API is connected to this module.
 const payoutBanks={
